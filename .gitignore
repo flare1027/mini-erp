@@ -1,0 +1,20 @@
+# secrets
+.env
+*.pem
+*secret*
+!**/*secret*.example
+
+# IDE
+.idea/
+.vscode/
+*.iml
+.DS_Store
+
+# backend
+erp-backend/build/
+erp-backend/.gradle/
+erp-backend/out/
+
+# frontend
+erp-frontend/node_modules/
+erp-frontend/dist/
