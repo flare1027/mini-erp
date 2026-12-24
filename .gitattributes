@@ -1,0 +1,11 @@
+* text=auto
+
+# Run inside Linux containers or Git Bash: must keep LF
+*.sh text eol=lf
+erp-backend/gradlew text eol=lf
+
+# Windows-only scripts
+*.bat text eol=crlf
+*.cmd text eol=crlf
+
+*.jar binary
