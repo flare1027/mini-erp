@@ -547,18 +547,8 @@ button.doc-check:hover { background: #eef3f7; }
 .link-btn:disabled { opacity: .5; cursor: default; }
 
 /* ===== 메일함 3단 구성(폴더 · 목록 · 읽기 창) ===== */
-.mailbox { display: grid; grid-template-columns: 210px minmax(300px, 380px) minmax(0, 1fr); gap: 16px; height: calc(100vh - 150px); min-height: 560px; }
+.mailbox { display: grid; grid-template-columns: minmax(320px, 400px) minmax(0, 1fr); gap: 16px; height: calc(100vh - 150px); min-height: 560px; }
 .mailbox > .panel { margin-bottom: 0; min-height: 0; }
-.mailbox-folders { display: flex; flex-direction: column; gap: 14px; padding: 16px 12px; }
-.mail-compose { display: inline-flex; align-items: center; justify-content: center; gap: 8px; padding: 11px 12px; border-radius: 12px; text-decoration: none; font-weight: 600; }
-.mailbox-folders nav { display: flex; flex-direction: column; gap: 2px; }
-.mailbox-folders nav a { display: flex; align-items: center; gap: 10px; padding: 9px 10px; border-radius: 10px; color: var(--text); text-decoration: none; font-size: 14px; }
-.mailbox-folders nav a span { flex: 1; }
-.mailbox-folders nav a em { font-style: normal; font-size: 12px; color: var(--muted); }
-.mailbox-folders nav a:hover { background: var(--line); }
-.mailbox-folders nav a.active { background: var(--peach-soft); font-weight: 700; }
-.folder-badge { min-width: 20px; height: 20px; padding: 0 6px; border-radius: 10px; background: var(--peach); color: #fff; font-size: 11px; display: inline-flex; align-items: center; justify-content: center; }
-.folder-note { margin: auto 6px 0; }
 
 .mailbox-list { display: flex; flex-direction: column; padding: 16px 0 10px; overflow: hidden; }
 .mail-list-head { display: flex; align-items: baseline; justify-content: space-between; padding: 0 18px 10px; }
@@ -589,13 +579,12 @@ button.doc-check:hover { background: #eef3f7; }
 .mail-reader-from div { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .mail-reader-time { margin-left: auto; flex: none; }
 .mail-reader-content { padding: 20px 2px; white-space: pre-wrap; line-height: 1.75; }
-.mailbox-compose { grid-column: 2 / 4; margin-bottom: 0; overflow-y: auto; }
+.mailbox-compose { grid-column: 1 / -1; margin-bottom: 0; overflow-y: auto; }
 .mailbox-compose h1 { margin: 0 0 4px; font-size: 19px; color: var(--text); }
 
 @media (max-width: 1100px) {
-  .mailbox { grid-template-columns: 180px minmax(0, 1fr); height: auto; }
+  .mailbox { grid-template-columns: minmax(0, 1fr); height: auto; }
   .mailbox-list.has-selection { display: none; }
   .mailbox-reader:not(.has-selection) { display: none; }
   .mail-back { visibility: visible; }
-  .mailbox-compose { grid-column: 2; }
 }
