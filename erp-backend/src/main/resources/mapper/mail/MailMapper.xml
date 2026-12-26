@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.mail.MailMapper">
+
+    <insert id="insertMail" useGeneratedKeys="true" keyProperty="mailId" keyColumn="MAIL_ID">
+        INSERT INTO TB_MAIL (SENDER_ID, SUBJECT, CONTENT)
+        VALUES (#{senderId}, #{subject}, #{content})
+    </insert>
+
+    <insert id="insertRecipient">
+        INSERT INTO TB_MAIL_RECIPIENT (MAIL_ID, RECEIVER_ID)
+        VALUES (#{mailId}, #{receiverId})
+    </insert>
+
+    <select id="countActiveUsers" resultType="long">
+        SELECT COUNT(*)
+          FROM TB_USER
+         WHERE STATUS = 'ACTIVE'
+           AND USER_ID IN
+        <foreach collection="userIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <sql id="receiverNames">
+        (SELECT LISTAGG(RU.USER_NAME, ', ') WITHIN GROUP (ORDER BY RU.USER_NAME)
+           FROM TB_MAIL_RECIPIENT R2
+           JOIN TB_USER RU ON RU.USER_ID = R2.RECEIVER_ID
+          WHERE R2.MAIL_ID = M.MAIL_ID)
+    </sql>
+
+    <sql id="inboxWhere">
+         WHERE R.RECEIVER_ID = #{userId}
+           AND R.DELETED_YN = 'N'
+        <if test="keyword != null and keyword != ''">
+           AND M.SUBJECT LIKE '%' || #{keyword} || '%'
+        </if>
+    </sql>
+
+    <select id="findInbox" resultType="com.minierp.domain.mail.MailDtos$MailListItem">
+        SELECT M.MAIL_ID
+             , M.SUBJECT
+             , M.SENDER_ID
+             , S.USER_NAME AS SENDER_NAME
+             , NULL AS RECEIVERS
+             , M.SENT_AT
+             , R.READ_AT
+          FROM TB_MAIL_RECIPIENT R
+          JOIN TB_MAIL M ON M.MAIL_ID = R.MAIL_ID
+          JOIN TB_USER S ON S.USER_ID = M.SENDER_ID
+        <include refid="inboxWhere"/>
+         ORDER BY M.MAIL_ID DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countInbox" resultType="long">
+        SELECT COUNT(*)
+          FROM TB_MAIL_RECIPIENT R
+          JOIN TB_MAIL M ON M.MAIL_ID = R.MAIL_ID
+        <include refid="inboxWhere"/>
+    </select>
+
+    <sql id="sentWhere">
+         WHERE M.SENDER_ID = #{userId}
+           AND M.SENDER_DELETED_YN = 'N'
+        <if test="keyword != null and keyword != ''">
+           AND M.SUBJECT LIKE '%' || #{keyword} || '%'
+        </if>
+    </sql>
+
+    <select id="findSent" resultType="com.minierp.domain.mail.MailDtos$MailListItem">
+        SELECT M.MAIL_ID
+             , M.SUBJECT
+             , M.SENDER_ID
+             , S.USER_NAME AS SENDER_NAME
+             , <include refid="receiverNames"/> AS RECEIVERS
+             , M.SENT_AT
+             , NULL AS READ_AT
+          FROM TB_MAIL M
+          JOIN TB_USER S ON S.USER_ID = M.SENDER_ID
+        <include refid="sentWhere"/>
+         ORDER BY M.MAIL_ID DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countSent" resultType="long">
+        SELECT COUNT(*)
+          FROM TB_MAIL M
+        <include refid="sentWhere"/>
+    </select>
+
+    <select id="findReadable" resultType="com.minierp.domain.mail.MailDtos$MailDetail">
+        SELECT M.MAIL_ID
+             , M.SUBJECT
+             , M.CONTENT
+             , M.SENDER_ID
+             , S.USER_NAME AS SENDER_NAME
+             , <include refid="receiverNames"/> AS RECEIVERS
+             , M.SENT_AT
+          FROM TB_MAIL M
+          JOIN TB_USER S ON S.USER_ID = M.SENDER_ID
+         WHERE M.MAIL_ID = #{mailId}
+           AND ( (M.SENDER_ID = #{userId} AND M.SENDER_DELETED_YN = 'N')
+              OR EXISTS (SELECT 1 FROM TB_MAIL_RECIPIENT R
+                          WHERE R.MAIL_ID = M.MAIL_ID
+                            AND R.RECEIVER_ID = #{userId}
+                            AND R.DELETED_YN = 'N') )
+    </select>
+
+    <update id="markRead">
+        UPDATE TB_MAIL_RECIPIENT
+           SET READ_AT = SYSTIMESTAMP
+         WHERE MAIL_ID = #{mailId}
+           AND RECEIVER_ID = #{userId}
+           AND READ_AT IS NULL
+    </update>
+
+    <update id="deleteForReceiver">
+        UPDATE TB_MAIL_RECIPIENT
+           SET DELETED_YN = 'Y'
+         WHERE MAIL_ID = #{mailId}
+           AND RECEIVER_ID = #{userId}
+    </update>
+
+    <update id="deleteForSender">
+        UPDATE TB_MAIL
+           SET SENDER_DELETED_YN = 'Y'
+         WHERE MAIL_ID = #{mailId}
+           AND SENDER_ID = #{userId}
+    </update>
+
+    <select id="countUnread" resultType="long">
+        SELECT COUNT(*)
+          FROM TB_MAIL_RECIPIENT
+         WHERE RECEIVER_ID = #{userId}
+           AND DELETED_YN = 'N'
+           AND READ_AT IS NULL
+    </select>
+
+</mapper>

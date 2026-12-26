@@ -1,0 +1,114 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.project.ProjectMapper">
+
+    <!-- 업무 수/완료 수를 미리 집계해서 붙인다(프로젝트마다 서브쿼리 2번 도는 것보다 한 번에). -->
+    <sql id="projectColumns">
+        SELECT P.PROJECT_ID
+             , P.PROJECT_NAME
+             , P.DESCRIPTION
+             , P.START_DATE
+             , P.END_DATE
+             , P.STATUS
+             , C.CODE_NAME AS STATUS_NAME
+             , P.MANAGER_ID
+             , U.USER_NAME AS MANAGER_NAME
+             , NVL(T.TASK_COUNT, 0) AS TASK_COUNT
+             , NVL(T.DONE_COUNT, 0) AS DONE_COUNT
+          FROM TB_PROJECT P
+          JOIN TB_USER U ON U.USER_ID = P.MANAGER_ID
+          LEFT JOIN TB_CODE C ON C.GROUP_CODE = 'PROJECT_STATUS' AND C.CODE = P.STATUS
+          LEFT JOIN (SELECT PROJECT_ID
+                          , COUNT(*) AS TASK_COUNT
+                          , SUM(CASE WHEN STATUS = 'DONE' THEN 1 ELSE 0 END) AS DONE_COUNT
+                       FROM TB_TASK
+                      GROUP BY PROJECT_ID) T ON T.PROJECT_ID = P.PROJECT_ID
+    </sql>
+
+    <sql id="projectWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">AND P.PROJECT_NAME LIKE '%' || #{keyword} || '%'</if>
+            <if test="status != null and status != ''">AND P.STATUS = #{status}</if>
+        </where>
+    </sql>
+
+    <select id="findProjects" resultType="com.minierp.domain.project.ProjectDtos$ProjectItem">
+        <include refid="projectColumns"/>
+        <include refid="projectWhere"/>
+         ORDER BY P.PROJECT_ID DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countProjects" resultType="long">
+        SELECT COUNT(*)
+          FROM TB_PROJECT P
+        <include refid="projectWhere"/>
+    </select>
+
+    <select id="findProject" resultType="com.minierp.domain.project.ProjectDtos$ProjectItem">
+        <include refid="projectColumns"/>
+         WHERE P.PROJECT_ID = #{projectId}
+    </select>
+
+    <insert id="insertProject">
+        INSERT INTO TB_PROJECT (PROJECT_NAME, DESCRIPTION, START_DATE, END_DATE, STATUS, MANAGER_ID)
+        VALUES (#{req.projectName}, #{req.description}, #{req.startDate}, #{req.endDate}, #{req.status}, #{req.managerId})
+    </insert>
+
+    <update id="updateProject">
+        UPDATE TB_PROJECT
+           SET PROJECT_NAME = #{req.projectName}
+             , DESCRIPTION  = #{req.description}
+             , START_DATE   = #{req.startDate}
+             , END_DATE     = #{req.endDate}
+             , STATUS       = #{req.status}
+             , MANAGER_ID   = #{req.managerId}
+         WHERE PROJECT_ID = #{projectId}
+    </update>
+
+    <sql id="taskColumns">
+        SELECT T.TASK_ID
+             , T.PROJECT_ID
+             , T.TITLE
+             , T.ASSIGNEE_ID
+             , U.USER_NAME AS ASSIGNEE_NAME
+             , T.STATUS
+             , T.DUE_DATE
+          FROM TB_TASK T
+          LEFT JOIN TB_USER U ON U.USER_ID = T.ASSIGNEE_ID
+    </sql>
+
+    <select id="findTasks" resultType="com.minierp.domain.project.ProjectDtos$TaskItem">
+        <include refid="taskColumns"/>
+         WHERE T.PROJECT_ID = #{projectId}
+         ORDER BY T.DUE_DATE NULLS LAST, T.TASK_ID
+    </select>
+
+    <select id="findTask" resultType="com.minierp.domain.project.ProjectDtos$TaskItem">
+        <include refid="taskColumns"/>
+         WHERE T.TASK_ID = #{taskId}
+    </select>
+
+    <insert id="insertTask">
+        INSERT INTO TB_TASK (PROJECT_ID, TITLE, ASSIGNEE_ID, DUE_DATE)
+        VALUES (#{projectId}, #{req.title}, #{req.assigneeId}, #{req.dueDate})
+    </insert>
+
+    <update id="updateTaskStatus">
+        UPDATE TB_TASK
+           SET STATUS = #{status}
+         WHERE TASK_ID = #{taskId}
+    </update>
+
+    <delete id="deleteTask">
+        DELETE FROM TB_TASK WHERE TASK_ID = #{taskId}
+    </delete>
+
+    <select id="existsActiveUser" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+          FROM TB_USER
+         WHERE USER_ID = #{userId}
+           AND STATUS = 'ACTIVE'
+    </select>
+
+</mapper>

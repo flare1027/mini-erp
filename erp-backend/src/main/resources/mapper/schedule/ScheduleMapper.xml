@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.schedule.ScheduleMapper">
+
+    <sql id="scheduleColumns">
+        SELECT S.SCHEDULE_ID
+             , S.SCOPE
+             , S.TITLE
+             , S.MEMO
+             , S.START_AT
+             , S.END_AT
+             , S.OWNER_ID
+             , U.USER_NAME AS OWNER_NAME
+          FROM TB_SCHEDULE S
+          JOIN TB_USER U ON U.USER_ID = S.OWNER_ID
+    </sql>
+
+    <!-- 기간이 [from, to)와 겹치는 회사 일정 + 내 개인 일정 -->
+    <select id="findInRange" resultType="com.minierp.domain.schedule.ScheduleDtos$ScheduleItem">
+        <include refid="scheduleColumns"/>
+         WHERE (S.SCOPE = 'COMPANY' OR S.OWNER_ID = #{userId})
+           AND S.START_AT &lt; #{to}
+           AND S.END_AT   &gt;= #{from}
+         ORDER BY S.START_AT, S.SCHEDULE_ID
+    </select>
+
+    <select id="findById" resultType="com.minierp.domain.schedule.ScheduleDtos$ScheduleItem">
+        <include refid="scheduleColumns"/>
+         WHERE S.SCHEDULE_ID = #{scheduleId}
+    </select>
+
+    <insert id="insert">
+        INSERT INTO TB_SCHEDULE (SCOPE, TITLE, MEMO, START_AT, END_AT, OWNER_ID)
+        VALUES (#{req.scope}, #{req.title}, #{req.memo}, #{req.startAt}, #{req.endAt}, #{ownerId})
+    </insert>
+
+    <update id="update">
+        UPDATE TB_SCHEDULE
+           SET SCOPE    = #{req.scope}
+             , TITLE    = #{req.title}
+             , MEMO     = #{req.memo}
+             , START_AT = #{req.startAt}
+             , END_AT   = #{req.endAt}
+         WHERE SCHEDULE_ID = #{scheduleId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM TB_SCHEDULE WHERE SCHEDULE_ID = #{scheduleId}
+    </delete>
+
+</mapper>

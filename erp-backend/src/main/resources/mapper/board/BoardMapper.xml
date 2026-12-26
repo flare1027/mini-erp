@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.board.BoardMapper">
+
+    <sql id="postWhere">
+         WHERE P.BOARD_CODE = #{boardCode}
+           AND P.DELETED_YN = 'N'
+        <if test="keyword != null and keyword != ''">
+           AND P.TITLE LIKE '%' || #{keyword} || '%'
+        </if>
+    </sql>
+
+    <!-- 고정글이 항상 위, 그 다음 최신순 -->
+    <select id="findPosts" resultType="com.minierp.domain.board.BoardDtos$PostListItem">
+        SELECT P.POST_ID
+             , P.BOARD_CODE
+             , P.TITLE
+             , P.PINNED_YN
+             , P.VIEW_COUNT
+             , P.WRITER_ID
+             , U.USER_NAME AS WRITER_NAME
+             , P.CREATED_AT
+          FROM TB_POST P
+          JOIN TB_USER U ON U.USER_ID = P.WRITER_ID
+        <include refid="postWhere"/>
+         ORDER BY P.PINNED_YN DESC, P.POST_ID DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countPosts" resultType="long">
+        SELECT COUNT(*)
+          FROM TB_POST P
+        <include refid="postWhere"/>
+    </select>
+
+    <select id="findPost" resultType="com.minierp.domain.board.BoardDtos$PostDetail">
+        SELECT P.POST_ID
+             , P.BOARD_CODE
+             , P.TITLE
+             , P.CONTENT
+             , P.PINNED_YN
+             , P.VIEW_COUNT
+             , P.WRITER_ID
+             , U.USER_NAME AS WRITER_NAME
+             , P.CREATED_AT
+             , P.UPDATED_AT
+          FROM TB_POST P
+          JOIN TB_USER U ON U.USER_ID = P.WRITER_ID
+         WHERE P.POST_ID = #{postId}
+           AND P.BOARD_CODE = #{boardCode}
+           AND P.DELETED_YN = 'N'
+    </select>
+
+    <update id="increaseViewCount">
+        UPDATE TB_POST
+           SET VIEW_COUNT = VIEW_COUNT + 1
+         WHERE POST_ID = #{postId}
+    </update>
+
+    <insert id="insertPost" useGeneratedKeys="true" keyProperty="postId" keyColumn="POST_ID">
+        INSERT INTO TB_POST (BOARD_CODE, TITLE, CONTENT, PINNED_YN, WRITER_ID)
+        VALUES (#{boardCode}, #{title}, #{content}, #{pinnedYn}, #{writerId})
+    </insert>
+
+    <update id="updatePost">
+        UPDATE TB_POST
+           SET TITLE      = #{title}
+             , CONTENT    = #{content}
+             , PINNED_YN  = #{pinnedYn}
+             , UPDATED_AT = SYSTIMESTAMP
+         WHERE POST_ID = #{postId}
+           AND DELETED_YN = 'N'
+    </update>
+
+    <update id="softDeletePost">
+        UPDATE TB_POST
+           SET DELETED_YN = 'Y'
+             , UPDATED_AT = SYSTIMESTAMP
+         WHERE POST_ID = #{postId}
+    </update>
+
+</mapper>

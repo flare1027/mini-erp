@@ -1,0 +1,83 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.stats.StatsMapper">
+
+    <!-- 부서 미배정 인원도 '미배정'으로 보여준다. -->
+    <select id="employeesByDept" resultType="com.minierp.domain.stats.StatsDtos$LabelCount">
+        SELECT NVL(D.DEPT_NAME, '미배정') AS LABEL
+             , COUNT(*) AS COUNT
+          FROM TB_USER U
+          LEFT JOIN TB_DEPT D ON D.DEPT_ID = U.DEPT_ID
+         WHERE U.STATUS = 'ACTIVE'
+         GROUP BY D.DEPT_NAME, D.SORT_ORDER
+         ORDER BY D.SORT_ORDER NULLS LAST
+    </select>
+
+    <select id="employeesByPosition" resultType="com.minierp.domain.stats.StatsDtos$LabelCount">
+        SELECT NVL(C.CODE_NAME, '미지정') AS LABEL
+             , COUNT(*) AS COUNT
+          FROM TB_USER U
+          LEFT JOIN TB_CODE C ON C.GROUP_CODE = 'POSITION' AND C.CODE = U.POSITION_CODE
+         WHERE U.STATUS = 'ACTIVE'
+         GROUP BY C.CODE_NAME, C.SORT_ORDER
+         ORDER BY C.SORT_ORDER NULLS LAST
+    </select>
+
+    <!-- 1~12월을 모두 보여주기 위해 월 목록을 CONNECT BY로 만들고 승인된 휴가를 붙인다. -->
+    <select id="leaveByMonth" resultType="com.minierp.domain.stats.StatsDtos$MonthlyLeave">
+        WITH MONTHS AS (
+            SELECT ADD_MONTHS(TO_DATE(#{year} || '0101', 'YYYYMMDD'), LEVEL - 1) AS M
+              FROM DUAL
+           CONNECT BY LEVEL &lt;= 12
+        )
+        SELECT TO_CHAR(MS.M, 'YYYY-MM') AS MONTH
+             , NVL(SUM(L.DAYS), 0) AS DAYS
+             , COUNT(L.REQUEST_ID) AS REQUEST_COUNT
+          FROM MONTHS MS
+          LEFT JOIN TB_LEAVE_REQUEST L
+            ON L.STATUS = 'APPROVED'
+           AND L.START_DATE &gt;= MS.M
+           AND L.START_DATE &lt;  ADD_MONTHS(MS.M, 1)
+         GROUP BY MS.M
+         ORDER BY MS.M
+    </select>
+
+    <select id="leaveByStatus" resultType="com.minierp.domain.stats.StatsDtos$LabelCount">
+        SELECT NVL(C.CODE_NAME, L.STATUS) AS LABEL
+             , COUNT(*) AS COUNT
+          FROM TB_LEAVE_REQUEST L
+          LEFT JOIN TB_CODE C ON C.GROUP_CODE = 'LEAVE_STATUS' AND C.CODE = L.STATUS
+         WHERE L.START_DATE &gt;= TO_DATE(#{year} || '0101', 'YYYYMMDD')
+           AND L.START_DATE &lt;  ADD_MONTHS(TO_DATE(#{year} || '0101', 'YYYYMMDD'), 12)
+         GROUP BY NVL(C.CODE_NAME, L.STATUS), C.SORT_ORDER
+         ORDER BY C.SORT_ORDER NULLS LAST
+    </select>
+
+    <select id="projectsByStatus" resultType="com.minierp.domain.stats.StatsDtos$LabelCount">
+        SELECT NVL(C.CODE_NAME, P.STATUS) AS LABEL
+             , COUNT(*) AS COUNT
+          FROM TB_PROJECT P
+          LEFT JOIN TB_CODE C ON C.GROUP_CODE = 'PROJECT_STATUS' AND C.CODE = P.STATUS
+         GROUP BY NVL(C.CODE_NAME, P.STATUS), C.SORT_ORDER
+         ORDER BY C.SORT_ORDER NULLS LAST
+    </select>
+
+    <select id="tasksByStatus" resultType="com.minierp.domain.stats.StatsDtos$LabelCount">
+        SELECT NVL(C.CODE_NAME, T.STATUS) AS LABEL
+             , COUNT(*) AS COUNT
+          FROM TB_TASK T
+          LEFT JOIN TB_CODE C ON C.GROUP_CODE = 'TASK_STATUS' AND C.CODE = T.STATUS
+         GROUP BY NVL(C.CODE_NAME, T.STATUS), C.SORT_ORDER
+         ORDER BY C.SORT_ORDER NULLS LAST
+    </select>
+
+    <select id="postsByBoard" resultType="com.minierp.domain.stats.StatsDtos$LabelCount">
+        SELECT CASE BOARD_CODE WHEN 'NOTICE' THEN '공지사항' ELSE '자유게시판' END AS LABEL
+             , COUNT(*) AS COUNT
+          FROM TB_POST
+         WHERE DELETED_YN = 'N'
+         GROUP BY BOARD_CODE
+         ORDER BY BOARD_CODE DESC
+    </select>
+
+</mapper>
