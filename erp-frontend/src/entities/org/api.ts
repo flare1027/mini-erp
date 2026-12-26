@@ -29,6 +29,7 @@ export interface UserOption {
   userName: string
   deptName: string | null
   positionName: string | null
+  email: string | null
 }
 
 export interface EmployeeSearch {

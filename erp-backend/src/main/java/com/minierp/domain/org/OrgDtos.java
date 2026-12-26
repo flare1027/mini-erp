@@ -18,7 +18,7 @@ public final class OrgDtos {
                                    LocalDate hireDate, String status, String roles) {
     }
 
-    public record UserOption(String userId, String userName, String deptName, String positionName) {
+    public record UserOption(String userId, String userName, String deptName, String positionName, String email) {
     }
 
     public record EmployeeSearchCondition(String keyword, String deptId, Integer page, Integer size) {

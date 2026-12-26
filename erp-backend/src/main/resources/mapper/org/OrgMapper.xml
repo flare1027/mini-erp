@@ -69,6 +69,7 @@
              , U.USER_NAME
              , D.DEPT_NAME
              , P.CODE_NAME AS POSITION_NAME
+             , U.EMAIL
           FROM TB_USER U
           LEFT JOIN TB_DEPT D ON D.DEPT_ID = U.DEPT_ID
           LEFT JOIN TB_CODE P ON P.GROUP_CODE = 'POSITION' AND P.CODE = U.POSITION_CODE
