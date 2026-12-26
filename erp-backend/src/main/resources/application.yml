@@ -14,7 +14,7 @@ mybatis:
   mapper-locations: classpath:mapper/**/*.xml
   configuration:
     map-underscore-to-camel-case: true
-    jdbc-type-for-null: NULL
+    jdbc-type-for-null: 'NULL'  # 따옴표 필수: YAML에서 bare NULL은 null로 읽혀 OTHER로 바인딩된다
 
 app:
   jwt:

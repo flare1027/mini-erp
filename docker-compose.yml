@@ -8,6 +8,7 @@ services:
       ORACLE_PASSWORD: ${ORACLE_PASSWORD}
       APP_USER: ${DB_USERNAME}
       APP_USER_PASSWORD: ${DB_PASSWORD}
+      TZ: Asia/Seoul   # SYSTIMESTAMP(생성일시 기본값)가 한국 시간이 되도록
     volumes:
       - oracle-data:/opt/oracle/oradata
       - ./db:/opt/erp-db:ro
