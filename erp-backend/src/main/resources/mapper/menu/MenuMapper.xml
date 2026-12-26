@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.menu.MenuMapper">
+
+    <!-- 역할이 여러 개여도 메뉴는 한 번만 나오도록 EXISTS로 거른다. -->
+    <select id="findMenusByUserId" resultType="com.minierp.domain.menu.MenuRow">
+        SELECT M.MENU_ID
+             , M.PARENT_ID
+             , M.MENU_NAME
+             , M.PATH
+             , M.SORT_ORDER
+          FROM TB_MENU M
+         WHERE M.USE_YN = 'Y'
+           AND EXISTS (SELECT 1
+                         FROM TB_ROLE_MENU RM
+                         JOIN TB_USER_ROLE UR ON UR.ROLE_CODE = RM.ROLE_CODE
+                        WHERE RM.MENU_ID = M.MENU_ID
+                          AND UR.USER_ID = #{userId})
+         ORDER BY M.SORT_ORDER, M.MENU_ID
+    </select>
+
+</mapper>

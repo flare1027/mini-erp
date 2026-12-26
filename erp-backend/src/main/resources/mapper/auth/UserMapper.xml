@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.auth.UserMapper">
+
+    <!-- 퇴사자 아이디도 재사용하지 않도록 상태와 관계없이 찾는다. -->
+    <select id="existsByUserId" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+          FROM TB_USER
+         WHERE USER_ID = #{userId}
+    </select>
+
+    <insert id="insertUser">
+        INSERT INTO TB_USER (USER_ID, PASSWORD, USER_NAME, EMAIL)
+        VALUES (#{userId}, #{passwordHash}, #{userName}, #{email})
+    </insert>
+
+    <insert id="insertUserRole">
+        INSERT INTO TB_USER_ROLE (USER_ID, ROLE_CODE)
+        VALUES (#{userId}, #{roleCode})
+    </insert>
+
+    <select id="countUsersWithRole" resultType="int">
+        SELECT COUNT(*)
+          FROM TB_USER_ROLE
+         WHERE ROLE_CODE = #{roleCode}
+    </select>
+
+    <select id="findAuthUser" resultType="com.minierp.domain.auth.dto.AuthUser">
+        SELECT USER_ID
+             , PASSWORD
+             , USER_NAME
+             , STATUS
+          FROM TB_USER
+         WHERE USER_ID = #{userId}
+    </select>
+
+    <select id="findRoles" resultType="string">
+        SELECT ROLE_CODE
+          FROM TB_USER_ROLE
+         WHERE USER_ID = #{userId}
+         ORDER BY ROLE_CODE
+    </select>
+
+    <update id="updateLastLogin">
+        UPDATE TB_USER
+           SET LAST_LOGIN_AT = SYSTIMESTAMP
+         WHERE USER_ID = #{userId}
+    </update>
+
+    <select id="findMe" resultType="com.minierp.domain.auth.dto.MeResponse">
+        SELECT U.USER_ID
+             , U.USER_NAME
+             , U.EMAIL
+             , D.DEPT_NAME
+             , P.CODE_NAME AS POSITION_NAME
+          FROM TB_USER U
+          LEFT JOIN TB_DEPT D ON D.DEPT_ID = U.DEPT_ID
+          LEFT JOIN TB_CODE P ON P.GROUP_CODE = 'POSITION' AND P.CODE = U.POSITION_CODE
+         WHERE U.USER_ID = #{userId}
+    </select>
+
+</mapper>
