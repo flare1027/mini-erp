@@ -49,9 +49,9 @@ class LeaveServiceTest {
         given(leaveMapper.sumDays(anyString(), anyInt(), anyString())).willReturn(BigDecimal.ZERO);
 
         leaveService.request(hong, new LeaveRequestCreate("ANNUAL",
-                LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28), "연말"));
+                LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28), "연말", null));
 
-        verify(leaveMapper).insertLeave(eq("hong"), eq("ANNUAL"), any(), any(), eq(BigDecimal.valueOf(3)), eq("연말"));
+        verify(leaveMapper).insertLeave(eq("hong"), eq("ANNUAL"), any(), any(), eq(BigDecimal.valueOf(3)), eq("연말"), any());
     }
 
     @Test
@@ -61,10 +61,22 @@ class LeaveServiceTest {
         given(leaveMapper.sumDays("hong", 2026, "REQUESTED")).willReturn(BigDecimal.ZERO);
 
         assertThatThrownBy(() -> leaveService.request(hong, new LeaveRequestCreate("ANNUAL",
-                LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28), null)))
+                LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28), null, null)))
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_STATE);
-        verify(leaveMapper, never()).insertLeave(any(), any(), any(), any(), any(), any());
+        verify(leaveMapper, never()).insertLeave(any(), any(), any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void 경조_휴가는_연차_잔여와_무관하게_신청된다() {
+        given(leaveMapper.existsOverlap(anyString(), any(), any())).willReturn(false);
+
+        leaveService.request(hong, new LeaveRequestCreate("FAMILY",
+                LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28), "결혼", "청첩장 첨부"));
+
+        verify(leaveMapper, never()).sumDays(any(), anyInt(), any());
+        verify(leaveMapper).insertLeave(eq("hong"), eq("FAMILY"), any(), any(), eq(BigDecimal.valueOf(3)),
+                eq("결혼"), eq("청첩장 첨부"));
     }
 
     @Test
@@ -89,6 +101,7 @@ class LeaveServiceTest {
 
     private static LeaveItem leave(String userId) {
         return new LeaveItem(1L, userId, null, null, "ANNUAL", null, LocalDate.of(2026, 12, 24),
-                LocalDate.of(2026, 12, 24), BigDecimal.ONE, null, "REQUESTED", null, null, null, null, null, null);
+                LocalDate.of(2026, 12, 24), BigDecimal.ONE, null, "REQUESTED", null, null, null, null, null, null,
+                null, null, null, null);
     }
 }

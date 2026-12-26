@@ -3,8 +3,8 @@
 <mapper namespace="com.minierp.domain.approval.LeaveMapper">
 
     <insert id="insertLeave">
-        INSERT INTO TB_LEAVE_REQUEST (USER_ID, LEAVE_TYPE, START_DATE, END_DATE, DAYS, REASON)
-        VALUES (#{userId}, #{leaveType}, #{startDate}, #{endDate}, #{days}, #{reason})
+        INSERT INTO TB_LEAVE_REQUEST (USER_ID, LEAVE_TYPE, START_DATE, END_DATE, DAYS, REASON, REMARK)
+        VALUES (#{userId}, #{leaveType}, #{startDate}, #{endDate}, #{days}, #{reason}, #{remark})
     </insert>
 
     <!-- 반려·취소된 건은 겹쳐도 된다. -->
@@ -35,9 +35,15 @@
              , L.PROCESSED_AT
              , L.REJECT_REASON
              , L.CREATED_AT
+             , L.REMARK
+             , PS.CODE_NAME AS POSITION_NAME
+             , U.HIRE_DATE
+             , PD.DEPT_NAME AS PARENT_DEPT_NAME
           FROM TB_LEAVE_REQUEST L
           JOIN TB_USER U ON U.USER_ID = L.USER_ID
           LEFT JOIN TB_DEPT D ON D.DEPT_ID = U.DEPT_ID
+          LEFT JOIN TB_DEPT PD ON PD.DEPT_ID = D.PARENT_ID
+          LEFT JOIN TB_CODE PS ON PS.GROUP_CODE = 'POSITION' AND PS.CODE = U.POSITION_CODE
           LEFT JOIN TB_USER A ON A.USER_ID = L.APPROVER_ID
           LEFT JOIN TB_CODE LT ON LT.GROUP_CODE = 'LEAVE_TYPE' AND LT.CODE = L.LEAVE_TYPE
           LEFT JOIN TB_CODE LS ON LS.GROUP_CODE = 'LEAVE_STATUS' AND LS.CODE = L.STATUS

@@ -7,6 +7,8 @@ export interface Me {
   email: string | null
   deptName: string | null
   positionName: string | null
+  parentDeptName: string | null
+  hireDate: string | null
   roles: string[]
 }
 

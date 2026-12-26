@@ -20,6 +20,10 @@ export interface LeaveItem {
   processedAt: string | null
   rejectReason: string | null
   createdAt: string
+  remark: string | null
+  positionName: string | null
+  hireDate: string | null
+  parentDeptName: string | null
 }
 
 export interface LeaveBalance {
@@ -34,6 +38,7 @@ export interface LeaveInput {
   startDate: string
   endDate: string
   reason: string
+  remark: string
 }
 
 export const leaveKeys = {

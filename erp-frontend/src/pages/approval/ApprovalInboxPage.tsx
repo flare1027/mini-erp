@@ -4,6 +4,7 @@ import { fmtDate, fmtDateTime } from '../../shared/lib/format'
 import { Modal } from '../../shared/ui/Modal'
 import { Pagination } from '../../shared/ui/Pagination'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
+import { LeaveViewModal } from './LeaveViewModal'
 
 const TABS = [
   { value: 'REQUESTED', label: '결재 대기' },
@@ -16,6 +17,7 @@ export function ApprovalInboxPage() {
   const [page, setPage] = useState(1)
   const [rejecting, setRejecting] = useState<LeaveItem | null>(null)
   const [reason, setReason] = useState('')
+  const [viewing, setViewing] = useState<LeaveItem | null>(null)
   const { data, error, isPending } = useApprovalInbox(status, page)
   const approve = useApproveLeave()
   const reject = useRejectLeave()
@@ -46,7 +48,7 @@ export function ApprovalInboxPage() {
       {actionError && <p className="error">{actionError.message}</p>}
       {data && (
         <>
-          <table className="grid">
+          <table className="grid clickable">
             <thead>
               <tr>
                 <th>신청자</th>
@@ -68,7 +70,7 @@ export function ApprovalInboxPage() {
                 </tr>
               )}
               {data.content.map((l) => (
-                <tr key={l.requestId}>
+                <tr key={l.requestId} onClick={() => setViewing(l)}>
                   <td>{l.userName}</td>
                   <td>{l.deptName ?? '-'}</td>
                   <td>{l.leaveTypeName}</td>
@@ -84,7 +86,7 @@ export function ApprovalInboxPage() {
                   <td>
                     <StatusBadge code={l.status} label={l.statusName} />
                   </td>
-                  <td className="nowrap">
+                  <td className="nowrap" onClick={(e) => e.stopPropagation()}>
                     {l.status === 'REQUESTED' ? (
                       <>
                         <button
@@ -119,6 +121,41 @@ export function ApprovalInboxPage() {
           </table>
           <Pagination page={data.page} totalPages={data.totalPages} onChange={setPage} />
         </>
+      )}
+
+      {viewing && (
+        <LeaveViewModal
+          leave={viewing}
+          onClose={() => setViewing(null)}
+          actions={
+            viewing.status === 'REQUESTED' && (
+              <>
+                <button
+                  type="button"
+                  className="btn-danger left"
+                  onClick={() => {
+                    setReason('')
+                    setRejecting(viewing)
+                    setViewing(null)
+                  }}
+                >
+                  반려
+                </button>
+                <button
+                  type="button"
+                  className="btn-primary"
+                  disabled={approve.isPending}
+                  onClick={() =>
+                    confirm(`${viewing.userName}님의 휴가를 승인할까요?`) &&
+                    approve.mutate(viewing.requestId, { onSuccess: () => setViewing(null) })
+                  }
+                >
+                  승인
+                </button>
+              </>
+            )
+          }
+        />
       )}
 
       {rejecting && (

@@ -18,14 +18,16 @@ public final class LeaveDtos {
                             String leaveType, String leaveTypeName, LocalDate startDate, LocalDate endDate,
                             BigDecimal days, String reason, String status, String statusName,
                             String approverId, String approverName, LocalDateTime processedAt,
-                            String rejectReason, LocalDateTime createdAt) {
+                            String rejectReason, LocalDateTime createdAt,
+                            String remark, String positionName, LocalDate hireDate, String parentDeptName) {
     }
 
     public record LeaveRequestCreate(
-            @NotBlank @Pattern(regexp = "ANNUAL|HALF_AM|HALF_PM|SICK") String leaveType,
+            @NotBlank @Pattern(regexp = "ANNUAL|HALF_AM|HALF_PM|FAMILY|OFFICIAL|SICK|ETC") String leaveType,
             @NotNull LocalDate startDate,
             @NotNull LocalDate endDate,
-            @Size(max = 500) String reason
+            @Size(max = 500) String reason,
+            @Size(max = 500) String remark
     ) {
     }
 

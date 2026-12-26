@@ -44,13 +44,13 @@ public class LeaveService {
         if (leaveMapper.existsOverlap(user.userId(), req.startDate(), req.endDate())) {
             throw new BusinessException(ErrorCode.DUPLICATED, "기간이 겹치는 휴가 신청이 있습니다.");
         }
-        if (!"SICK".equals(req.leaveType())) {
+        if (deductsAnnual(req.leaveType())) {
             LeaveBalance balance = getBalance(user.userId(), req.startDate().getYear());
             if (balance.remaining().compareTo(days) < 0) {
                 throw new BusinessException(ErrorCode.INVALID_STATE, "남은 연차가 부족합니다.");
             }
         }
-        leaveMapper.insertLeave(user.userId(), req.leaveType(), req.startDate(), req.endDate(), days, req.reason());
+        leaveMapper.insertLeave(user.userId(), req.leaveType(), req.startDate(), req.endDate(), days, req.reason(), req.remark());
     }
 
     public PageResponse<LeaveItem> getMine(LoginUser user, LeaveSearchCondition cond) {
@@ -111,6 +111,11 @@ public class LeaveService {
             throw new BusinessException(ErrorCode.NOT_FOUND, "결재 문서를 찾을 수 없습니다.");
         }
         return leave;
+    }
+
+    /** 연차·반차만 연차에서 차감한다. 경조·공가·병가·기타는 별도 휴가로 본다. */
+    static boolean deductsAnnual(String leaveType) {
+        return "ANNUAL".equals(leaveType) || leaveType.startsWith("HALF");
     }
 
     /** 공휴일은 고려하지 않는다(백로그). */

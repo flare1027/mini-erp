@@ -53,8 +53,11 @@
              , U.EMAIL
              , D.DEPT_NAME
              , P.CODE_NAME AS POSITION_NAME
+             , PD.DEPT_NAME AS PARENT_DEPT_NAME
+             , U.HIRE_DATE
           FROM TB_USER U
           LEFT JOIN TB_DEPT D ON D.DEPT_ID = U.DEPT_ID
+          LEFT JOIN TB_DEPT PD ON PD.DEPT_ID = D.PARENT_ID
           LEFT JOIN TB_CODE P ON P.GROUP_CODE = 'POSITION' AND P.CODE = U.POSITION_CODE
          WHERE U.USER_ID = #{userId}
     </select>
