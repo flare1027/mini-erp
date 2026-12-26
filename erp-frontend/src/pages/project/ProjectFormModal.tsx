@@ -4,6 +4,7 @@ import { useUserOptions } from '../../entities/org/api'
 import { useSaveProject, type Project, type ProjectInput } from '../../entities/project/api'
 import { toDateString } from '../../shared/lib/format'
 import { Modal } from '../../shared/ui/Modal'
+import { DatePicker } from '../../shared/ui/DatePicker'
 
 function toInput(p?: Project): ProjectInput {
   const today = toDateString(new Date())
@@ -51,17 +52,15 @@ export function ProjectFormModal({ project, onClose }: { project?: Project; onCl
         <div className="form-row">
           <label>
             시작일
-            <input type="date" value={form.startDate} required onChange={(e) => setForm({ ...form, startDate: e.target.value })} />
+            <DatePicker
+              value={form.startDate}
+              required
+              onChange={(v) => setForm({ ...form, startDate: v, endDate: form.endDate && form.endDate < v ? v : form.endDate })}
+            />
           </label>
           <label>
             종료일
-            <input
-              type="date"
-              value={form.endDate}
-              min={form.startDate}
-              required
-              onChange={(e) => setForm({ ...form, endDate: e.target.value })}
-            />
+            <DatePicker value={form.endDate} min={form.startDate} required onChange={(v) => setForm({ ...form, endDate: v })} />
           </label>
         </div>
         <div className="form-row">

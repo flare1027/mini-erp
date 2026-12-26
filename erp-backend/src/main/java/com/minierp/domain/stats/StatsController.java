@@ -21,8 +21,12 @@ public class StatsController {
 
     /** 관리자 전용(SecurityConfig: /api/stats/**) */
     @GetMapping("/api/stats/summary")
-    public ApiResponse<StatsSummary> summary(@RequestParam(required = false) Integer year) {
-        return ApiResponse.ok(statsService.summary(year == null ? LocalDate.now().getYear() : year));
+    public ApiResponse<StatsSummary> summary(@RequestParam(required = false) LocalDate from,
+                                             @RequestParam(required = false) LocalDate to) {
+        LocalDate today = LocalDate.now();
+        return ApiResponse.ok(statsService.summary(
+                from == null ? today.withDayOfYear(1) : from,
+                to == null ? today.withMonth(12).withDayOfMonth(31) : to));
     }
 
     @GetMapping("/api/dashboard")

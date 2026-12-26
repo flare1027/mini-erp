@@ -1,4 +1,6 @@
 import { useState } from 'react'
+import type { AttachmentItem } from '../../entities/attachment/api'
+import { AttachmentBox } from '../../entities/attachment/ui/AttachmentBox'
 import { useMe } from '../../entities/auth/api'
 import { CodeSelect } from '../../entities/code/ui/CodeSelect'
 import {
@@ -26,6 +28,7 @@ export function LeaveRequestPage() {
   const [open, setOpen] = useState(false)
   const [form, setForm] = useState(EMPTY)
   const [viewing, setViewing] = useState<LeaveItem | null>(null)
+  const [files, setFiles] = useState<AttachmentItem[]>([])
   const { data: me } = useMe()
   const { data, error, isPending } = useMyLeaves(status, page)
   const { data: balance } = useLeaveBalance()
@@ -37,11 +40,12 @@ export function LeaveRequestPage() {
   function submit(e: React.FormEvent) {
     e.preventDefault()
     request.mutate(
-      { ...form, endDate: isHalf ? form.startDate : form.endDate },
+      { ...form, endDate: isHalf ? form.startDate : form.endDate, attachmentIds: files.map((f) => f.attachmentId) },
       {
         onSuccess: () => {
           setOpen(false)
           setForm(EMPTY)
+          setFiles([])
         },
       },
     )
@@ -161,7 +165,13 @@ export function LeaveRequestPage() {
       {open && me && (
         <Modal title="휴가 신청서 작성" onClose={() => setOpen(false)} wide>
           <form className="form" onSubmit={submit}>
-            <LeaveDocument applicant={me} values={form} onChange={setForm} writtenDate={today} />
+            <LeaveDocument
+              applicant={me}
+              values={form}
+              onChange={setForm}
+              writtenDate={today}
+              attachments={<AttachmentBox files={files} onChange={setFiles} />}
+            />
             <p className="muted small">
               주말은 일수에서 자동으로 빠집니다. 연차·반차만 연차에서 차감되고 경조·공가·병가·기타는 차감되지 않습니다.
             </p>

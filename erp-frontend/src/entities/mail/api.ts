@@ -12,6 +12,7 @@ export interface MailListItem {
   receivers: string | null
   sentAt: string
   readAt: string | null
+  preview: string | null
 }
 
 export interface MailDetail {

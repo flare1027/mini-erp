@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.attachment.AttachmentMapper">
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="attachmentId" keyColumn="ATTACHMENT_ID">
+        INSERT INTO TB_ATTACHMENT (ORIGINAL_NAME, STORED_NAME, CONTENT_TYPE, FILE_SIZE, UPLOADER_ID)
+        VALUES (#{originalName}, #{storedName}, #{contentType}, #{fileSize}, #{uploaderId})
+    </insert>
+
+    <update id="link">
+        UPDATE TB_ATTACHMENT
+           SET REF_TYPE = #{refType}
+             , REF_ID   = #{refId}
+         WHERE UPLOADER_ID = #{uploaderId}
+           AND REF_ID IS NULL
+           AND ATTACHMENT_ID IN
+        <foreach collection="ids" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </update>
+
+    <select id="findByRef" resultType="com.minierp.domain.attachment.AttachmentDtos$AttachmentItem">
+        SELECT ATTACHMENT_ID, ORIGINAL_NAME, CONTENT_TYPE, FILE_SIZE, CREATED_AT
+          FROM TB_ATTACHMENT
+         WHERE REF_TYPE = #{refType} AND REF_ID = #{refId}
+         ORDER BY ATTACHMENT_ID
+    </select>
+
+    <select id="findFile" resultType="com.minierp.domain.attachment.AttachmentDtos$AttachmentFile">
+        SELECT ATTACHMENT_ID, REF_TYPE, REF_ID, ORIGINAL_NAME, STORED_NAME, CONTENT_TYPE, FILE_SIZE, UPLOADER_ID
+          FROM TB_ATTACHMENT
+         WHERE ATTACHMENT_ID = #{attachmentId}
+    </select>
+
+    <select id="findRefOwner" resultType="string">
+        <choose>
+            <when test="refType == 'LEAVE'">
+                SELECT USER_ID FROM TB_LEAVE_REQUEST WHERE REQUEST_ID = #{refId}
+            </when>
+            <otherwise>
+                SELECT USER_ID FROM TB_EXPENSE_REQUEST WHERE REQUEST_ID = #{refId}
+            </otherwise>
+        </choose>
+    </select>
+
+</mapper>

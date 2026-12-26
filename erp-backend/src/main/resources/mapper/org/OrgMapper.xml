@@ -50,6 +50,7 @@
              , U.STATUS
              , (SELECT LISTAGG(UR.ROLE_CODE, ',') WITHIN GROUP (ORDER BY UR.ROLE_CODE)
                   FROM TB_USER_ROLE UR WHERE UR.USER_ID = U.USER_ID) AS ROLES
+             , U.RETIRE_DATE
           FROM TB_USER U
           LEFT JOIN TB_DEPT D ON D.DEPT_ID = U.DEPT_ID
           LEFT JOIN TB_CODE P ON P.GROUP_CODE = 'POSITION' AND P.CODE = U.POSITION_CODE
@@ -90,6 +91,7 @@
              , PHONE         = #{phone}
              , HIRE_DATE     = #{hireDate}
              , STATUS        = #{status}
+             , RETIRE_DATE   = #{retireDate}
              , UPDATED_AT    = SYSTIMESTAMP
          WHERE USER_ID = #{userId}
     </update>

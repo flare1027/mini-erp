@@ -60,4 +60,24 @@ export const api = {
   put: <T>(url: string, body?: unknown) => request<T>(() => http.put(url, body)),
   patch: <T>(url: string, body?: unknown) => request<T>(() => http.patch(url, body)),
   delete: <T>(url: string) => request<T>(() => http.delete(url)),
+  upload: <T>(url: string, file: File) => {
+    const form = new FormData()
+    form.append('file', file)
+    return request<T>(() => http.post(url, form, { timeout: 60_000 }))
+  },
+}
+
+/** 인증 헤더가 필요해서 <a href>로는 못 받는다. blob으로 받아 임시 링크로 저장시킨다. */
+export async function downloadFile(url: string, fileName: string) {
+  try {
+    const res = await http.get<Blob>(url, { responseType: 'blob', timeout: 60_000 })
+    const href = URL.createObjectURL(res.data)
+    const a = document.createElement('a')
+    a.href = href
+    a.download = fileName
+    a.click()
+    URL.revokeObjectURL(href)
+  } catch (e) {
+    throw toApiError(e)
+  }
 }

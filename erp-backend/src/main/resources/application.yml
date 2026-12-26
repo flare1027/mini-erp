@@ -9,6 +9,10 @@ spring:
     username: ${DB_USERNAME:ERP}
     password: ${DB_PASSWORD}
     driver-class-name: oracle.jdbc.OracleDriver
+  servlet:
+    multipart:
+      max-file-size: 10MB
+      max-request-size: 12MB
 
 mybatis:
   mapper-locations: classpath:mapper/**/*.xml
@@ -20,6 +24,7 @@ app:
   jwt:
     secret: ${JWT_SECRET}
     access-token-minutes: ${JWT_ACCESS_TOKEN_MINUTES:60}
+  upload-dir: ${UPLOAD_DIR:./uploads}
 
 logging:
   level:

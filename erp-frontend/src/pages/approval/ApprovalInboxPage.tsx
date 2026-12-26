@@ -5,14 +5,10 @@ import { Modal } from '../../shared/ui/Modal'
 import { Pagination } from '../../shared/ui/Pagination'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { LeaveViewModal } from './LeaveViewModal'
+import { STATUS_TABS } from './statusTabs'
+import { ExpenseInbox } from '../expense/ExpenseInbox'
 
-const TABS = [
-  { value: 'REQUESTED', label: '결재 대기' },
-  { value: 'APPROVED', label: '승인' },
-  { value: 'REJECTED', label: '반려' },
-]
-
-export function ApprovalInboxPage() {
+function LeaveInbox() {
   const [status, setStatus] = useState('REQUESTED')
   const [page, setPage] = useState(1)
   const [rejecting, setRejecting] = useState<LeaveItem | null>(null)
@@ -25,10 +21,9 @@ export function ApprovalInboxPage() {
   const actionError = approve.error ?? reject.error
 
   return (
-    <section>
-      <h1>결재함</h1>
+    <>
       <div className="tabs">
-        {TABS.map((t) => (
+        {STATUS_TABS.map((t) => (
           <button
             key={t.value}
             type="button"
@@ -182,6 +177,26 @@ export function ApprovalInboxPage() {
           </form>
         </Modal>
       )}
+    </>
+  )
+}
+
+export function ApprovalInboxPage() {
+  const [kind, setKind] = useState<'leave' | 'expense'>('leave')
+  return (
+    <section>
+      <div className="page-header">
+        <h1>결재함</h1>
+        <div className="segmented">
+          <button type="button" className={kind === 'leave' ? 'active' : ''} onClick={() => setKind('leave')}>
+            휴가 신청서
+          </button>
+          <button type="button" className={kind === 'expense' ? 'active' : ''} onClick={() => setKind('expense')}>
+            지출결의서
+          </button>
+        </div>
+      </div>
+      {kind === 'leave' ? <LeaveInbox /> : <ExpenseInbox />}
     </section>
   )
 }

@@ -6,9 +6,12 @@ import com.minierp.common.exception.BusinessException;
 import com.minierp.common.exception.ErrorCode;
 import com.minierp.config.security.LoginUser;
 import com.minierp.domain.approval.LeaveDtos.LeaveBalance;
+import com.minierp.domain.approval.LeaveDtos.LeaveInsert;
 import com.minierp.domain.approval.LeaveDtos.LeaveItem;
 import com.minierp.domain.approval.LeaveDtos.LeaveRequestCreate;
 import com.minierp.domain.approval.LeaveDtos.LeaveSearchCondition;
+import com.minierp.domain.attachment.AttachmentService;
+import com.minierp.domain.notification.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,9 +26,14 @@ public class LeaveService {
     static final BigDecimal ANNUAL_GRANTED = BigDecimal.valueOf(15);
 
     private final LeaveMapper leaveMapper;
+    private final NotificationService notificationService;
+    private final AttachmentService attachmentService;
 
-    public LeaveService(LeaveMapper leaveMapper) {
+    public LeaveService(LeaveMapper leaveMapper, NotificationService notificationService,
+                        AttachmentService attachmentService) {
         this.leaveMapper = leaveMapper;
+        this.notificationService = notificationService;
+        this.attachmentService = attachmentService;
     }
 
     @Transactional
@@ -50,7 +58,10 @@ public class LeaveService {
                 throw new BusinessException(ErrorCode.INVALID_STATE, "남은 연차가 부족합니다.");
             }
         }
-        leaveMapper.insertLeave(user.userId(), req.leaveType(), req.startDate(), req.endDate(), days, req.reason(), req.remark());
+        LeaveInsert insert = new LeaveInsert(user.userId(), req.leaveType(), req.startDate(), req.endDate(), days,
+                req.reason(), req.remark());
+        leaveMapper.insertLeave(insert);
+        attachmentService.link(user, AttachmentService.LEAVE, insert.getRequestId(), req.attachmentIds());
     }
 
     public PageResponse<LeaveItem> getMine(LoginUser user, LeaveSearchCondition cond) {
@@ -97,6 +108,10 @@ public class LeaveService {
         if (leaveMapper.changeStatus(requestId, status, approver.userId(), rejectReason) == 0) {
             throw new BusinessException(ErrorCode.INVALID_STATE, "이미 처리된 결재입니다.");
         }
+        notificationService.notify(leave.userId(), NotificationService.APPROVAL,
+                leave.startDate() + " " + (leave.leaveTypeName() == null ? "휴가" : leave.leaveTypeName()) + " 신청이 "
+                        + ("APPROVED".equals(status) ? "승인" : "반려") + "되었습니다.",
+                "/approval/leaves");
     }
 
     private PageResponse<LeaveItem> search(String userId, String status, LeaveSearchCondition cond) {

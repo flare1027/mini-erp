@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.room.RoomMapper">
+
+    <select id="findRooms" resultType="com.minierp.domain.room.RoomDtos$RoomItem">
+        SELECT ROOM_ID, ROOM_NAME, LOCATION, CAPACITY
+          FROM TB_ROOM
+         WHERE USE_YN = 'Y'
+         ORDER BY SORT_ORDER
+    </select>
+
+    <select id="lockRoom" resultType="string">
+        SELECT ROOM_ID FROM TB_ROOM WHERE ROOM_ID = #{roomId} AND USE_YN = 'Y' FOR UPDATE
+    </select>
+
+    <!-- 구간 [start, end)가 겹치는 조건: 기존.시작 < 새.끝 AND 기존.끝 > 새.시작 -->
+    <select id="existsOverlap" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+          FROM TB_ROOM_RESERVATION
+         WHERE ROOM_ID = #{roomId}
+           AND CANCELED_YN = 'N'
+           AND START_AT &lt; #{endAt}
+           AND END_AT   &gt; #{startAt}
+    </select>
+
+    <insert id="insertReservation">
+        INSERT INTO TB_ROOM_RESERVATION (ROOM_ID, USER_ID, TITLE, START_AT, END_AT)
+        VALUES (#{roomId}, #{userId}, #{title}, #{startAt}, #{endAt})
+    </insert>
+
+    <sql id="reservationColumns">
+        SELECT R.RESERVATION_ID
+             , R.ROOM_ID
+             , RM.ROOM_NAME
+             , R.USER_ID
+             , U.USER_NAME
+             , D.DEPT_NAME
+             , R.TITLE
+             , R.START_AT
+             , R.END_AT
+          FROM TB_ROOM_RESERVATION R
+          JOIN TB_ROOM RM ON RM.ROOM_ID = R.ROOM_ID
+          JOIN TB_USER U ON U.USER_ID = R.USER_ID
+          LEFT JOIN TB_DEPT D ON D.DEPT_ID = U.DEPT_ID
+    </sql>
+
+    <select id="findByDate" resultType="com.minierp.domain.room.RoomDtos$ReservationItem">
+        <include refid="reservationColumns"/>
+         WHERE R.CANCELED_YN = 'N'
+           AND R.START_AT &gt;= #{date}
+           AND R.START_AT &lt;  #{date} + 1
+         ORDER BY RM.SORT_ORDER, R.START_AT
+    </select>
+
+    <select id="findUpcomingByUser" resultType="com.minierp.domain.room.RoomDtos$ReservationItem">
+        <include refid="reservationColumns"/>
+         WHERE R.CANCELED_YN = 'N'
+           AND R.USER_ID = #{userId}
+           AND R.END_AT &gt;= #{from}
+         ORDER BY R.START_AT
+         FETCH FIRST 20 ROWS ONLY
+    </select>
+
+    <select id="findReservation" resultType="com.minierp.domain.room.RoomDtos$ReservationItem">
+        <include refid="reservationColumns"/>
+         WHERE R.RESERVATION_ID = #{reservationId}
+           AND R.CANCELED_YN = 'N'
+    </select>
+
+    <update id="cancel">
+        UPDATE TB_ROOM_RESERVATION SET CANCELED_YN = 'Y' WHERE RESERVATION_ID = #{reservationId}
+    </update>
+
+</mapper>

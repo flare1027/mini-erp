@@ -35,6 +35,9 @@
         </if>
     </sql>
 
+    <!-- 목록 미리보기: CLOB 앞부분만 잘라 줄바꿈을 공백으로 바꾼다. -->
+    <sql id="preview">REPLACE(REPLACE(DBMS_LOB.SUBSTR(M.CONTENT, 120, 1), CHR(13), ''), CHR(10), ' ')</sql>
+
     <select id="findInbox" resultType="com.minierp.domain.mail.MailDtos$MailListItem">
         SELECT M.MAIL_ID
              , M.SUBJECT
@@ -43,6 +46,7 @@
              , NULL AS RECEIVERS
              , M.SENT_AT
              , R.READ_AT
+             , <include refid="preview"/> AS PREVIEW
           FROM TB_MAIL_RECIPIENT R
           JOIN TB_MAIL M ON M.MAIL_ID = R.MAIL_ID
           JOIN TB_USER S ON S.USER_ID = M.SENDER_ID
@@ -74,6 +78,7 @@
              , <include refid="receiverNames"/> AS RECEIVERS
              , M.SENT_AT
              , NULL AS READ_AT
+             , <include refid="preview"/> AS PREVIEW
           FROM TB_MAIL M
           JOIN TB_USER S ON S.USER_ID = M.SENDER_ID
         <include refid="sentWhere"/>

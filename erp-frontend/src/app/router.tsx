@@ -20,6 +20,12 @@ import { OrgChartPage } from '../pages/org/OrgChartPage'
 import { EmployeeListPage } from '../pages/org/EmployeeListPage'
 import { StatsPage } from '../pages/stats/StatsPage'
 import { NotFoundPage } from '../pages/not-found/NotFoundPage'
+import { AttendancePage } from '../pages/attendance/AttendancePage'
+import { ExpenseRequestPage } from '../pages/expense/ExpenseRequestPage'
+import { RoomPage } from '../pages/room/RoomPage'
+import { TodoPage } from '../pages/todo/TodoPage'
+import { NotePage } from '../pages/note/NotePage'
+import { MyPage } from '../pages/mypage/MyPage'
 
 export const router = createBrowserRouter([
   { path: '/login', element: <LoginPage /> },
@@ -33,9 +39,17 @@ export const router = createBrowserRouter([
           { path: '/', element: <HomePage /> },
           { path: '/approval/leaves', element: <LeaveRequestPage /> },
           { path: '/approval/inbox', element: <ApprovalInboxPage /> },
+          { path: '/approval/expenses', element: <ExpenseRequestPage /> },
+          { path: '/attendance', element: <AttendancePage /> },
+          { path: '/rooms', element: <RoomPage /> },
+          { path: '/todos', element: <TodoPage /> },
+          { path: '/notes', element: <NotePage /> },
+          { path: '/mypage', element: <MyPage /> },
           { path: '/schedules', element: <SchedulePage /> },
           { path: '/mail/inbox', element: <MailListPage key="inbox" box="inbox" /> },
+          { path: '/mail/inbox/:mailId', element: <MailListPage key="inbox" box="inbox" /> },
           { path: '/mail/sent', element: <MailListPage key="sent" box="sent" /> },
+          { path: '/mail/sent/:mailId', element: <MailListPage key="sent" box="sent" /> },
           { path: '/mail/write', element: <MailWritePage /> },
           { path: '/mail/:mailId', element: <MailDetailPage /> },
           { path: '/board/:boardCode', element: <PostListPage /> },

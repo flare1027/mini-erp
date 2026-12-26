@@ -23,12 +23,12 @@
          ORDER BY C.SORT_ORDER NULLS LAST
     </select>
 
-    <!-- 1~12월을 모두 보여주기 위해 월 목록을 CONNECT BY로 만들고 승인된 휴가를 붙인다. -->
+    <!-- 기간 안의 모든 달을 보여주기 위해 월 목록을 CONNECT BY로 만들고 승인된 휴가를 붙인다. -->
     <select id="leaveByMonth" resultType="com.minierp.domain.stats.StatsDtos$MonthlyLeave">
         WITH MONTHS AS (
-            SELECT ADD_MONTHS(TO_DATE(#{year} || '0101', 'YYYYMMDD'), LEVEL - 1) AS M
+            SELECT ADD_MONTHS(TRUNC(#{from}, 'MM'), LEVEL - 1) AS M
               FROM DUAL
-           CONNECT BY LEVEL &lt;= 12
+           CONNECT BY LEVEL &lt;= MONTHS_BETWEEN(TRUNC(#{to}, 'MM'), TRUNC(#{from}, 'MM')) + 1
         )
         SELECT TO_CHAR(MS.M, 'YYYY-MM') AS MONTH
              , NVL(SUM(L.DAYS), 0) AS DAYS
@@ -36,8 +36,8 @@
           FROM MONTHS MS
           LEFT JOIN TB_LEAVE_REQUEST L
             ON L.STATUS = 'APPROVED'
-           AND L.START_DATE &gt;= MS.M
-           AND L.START_DATE &lt;  ADD_MONTHS(MS.M, 1)
+           AND L.START_DATE &gt;= GREATEST(MS.M, #{from})
+           AND L.START_DATE &lt;  LEAST(ADD_MONTHS(MS.M, 1), #{to} + 1)
          GROUP BY MS.M
          ORDER BY MS.M
     </select>
@@ -47,8 +47,8 @@
              , COUNT(*) AS COUNT
           FROM TB_LEAVE_REQUEST L
           LEFT JOIN TB_CODE C ON C.GROUP_CODE = 'LEAVE_STATUS' AND C.CODE = L.STATUS
-         WHERE L.START_DATE &gt;= TO_DATE(#{year} || '0101', 'YYYYMMDD')
-           AND L.START_DATE &lt;  ADD_MONTHS(TO_DATE(#{year} || '0101', 'YYYYMMDD'), 12)
+         WHERE L.START_DATE &gt;= #{from}
+           AND L.START_DATE &lt;  #{to} + 1
          GROUP BY NVL(C.CODE_NAME, L.STATUS), C.SORT_ORDER
          ORDER BY C.SORT_ORDER NULLS LAST
     </select>
@@ -78,6 +78,40 @@
          WHERE DELETED_YN = 'N'
          GROUP BY BOARD_CODE
          ORDER BY BOARD_CODE DESC
+    </select>
+
+    <!--
+        연도별 입사·퇴사 인원과 연초 재직 인원.
+        재직 인원 = 연초 이전 입사자 중 연초 시점에 퇴사하지 않은 사람.
+    -->
+    <select id="hrByYear" resultType="com.minierp.domain.stats.StatsDtos$YearlyHrRow">
+        WITH YEARS AS (
+            SELECT #{startYear} + LEVEL - 1 AS YR
+              FROM DUAL
+           CONNECT BY LEVEL &lt;= #{endYear} - #{startYear} + 1
+        )
+        SELECT Y.YR AS YEAR
+             , (SELECT COUNT(*) FROM TB_USER U
+                 WHERE U.HIRE_DATE &gt;= TO_DATE(Y.YR || '0101', 'YYYYMMDD')
+                   AND U.HIRE_DATE &lt;  TO_DATE((Y.YR + 1) || '0101', 'YYYYMMDD')) AS HIRES
+             , (SELECT COUNT(*) FROM TB_USER U
+                 WHERE U.RETIRE_DATE &gt;= TO_DATE(Y.YR || '0101', 'YYYYMMDD')
+                   AND U.RETIRE_DATE &lt;  TO_DATE((Y.YR + 1) || '0101', 'YYYYMMDD')) AS RETIRES
+             , (SELECT COUNT(*) FROM TB_USER U
+                 WHERE U.HIRE_DATE &lt; TO_DATE(Y.YR || '0101', 'YYYYMMDD')
+                   AND (U.RETIRE_DATE IS NULL OR U.RETIRE_DATE &gt;= TO_DATE(Y.YR || '0101', 'YYYYMMDD'))) AS HEADCOUNT_START
+          FROM YEARS Y
+         ORDER BY Y.YR
+    </select>
+
+    <!-- 기간 안의 출근 기록: 일별 평균 출근 인원 비율 계산용 -->
+    <select id="attendanceSummary" resultType="com.minierp.domain.stats.StatsDtos$AttendanceStat">
+        SELECT COUNT(*) AS RECORDS
+             , NVL(SUM(CASE WHEN TO_CHAR(A.CHECK_IN, 'HH24MI') &gt; '0900' THEN 1 ELSE 0 END), 0) AS LATE_COUNT
+             , NVL(ROUND(AVG(CASE WHEN A.CHECK_OUT IS NOT NULL
+                                  THEN (CAST(A.CHECK_OUT AS DATE) - CAST(A.CHECK_IN AS DATE)) * 24 END), 1), 0) AS AVG_HOURS
+          FROM TB_ATTENDANCE A
+         WHERE A.WORK_DATE BETWEEN #{from} AND #{to}
     </select>
 
 </mapper>

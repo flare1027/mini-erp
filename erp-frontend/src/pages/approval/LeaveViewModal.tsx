@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
 import type { LeaveItem } from '../../entities/leave/api'
 import { Modal } from '../../shared/ui/Modal'
+import { AttachmentList } from '../../entities/attachment/ui/AttachmentBox'
 import { LeaveDocument } from './LeaveDocument'
 
 interface Props {
@@ -23,6 +24,7 @@ export function LeaveViewModal({ leave, onClose, actions }: Props) {
         }}
         approval={leave}
         writtenDate={leave.createdAt}
+        attachments={<AttachmentList refType="LEAVE" refId={leave.requestId} />}
       />
       <div className="form-actions">
         {actions}

@@ -9,6 +9,7 @@ import {
 } from '../../entities/schedule/api'
 import { fmtTime, toDateString } from '../../shared/lib/format'
 import { Modal } from '../../shared/ui/Modal'
+import { DateTimePicker } from '../../shared/ui/DateTimePicker'
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토']
 
@@ -185,21 +186,26 @@ export function SchedulePage() {
               <div className="form-row">
                 <label>
                   시작
-                  <input
-                    type="datetime-local"
+                  <DateTimePicker
                     value={editing.form.startAt}
                     required
-                    onChange={(e) => setEditing({ ...editing, form: { ...editing.form, startAt: e.target.value } })}
+                    stepMinutes={10}
+                    onChange={(v) =>
+                      setEditing({
+                        ...editing,
+                        form: { ...editing.form, startAt: v, endAt: editing.form.endAt < v ? v : editing.form.endAt },
+                      })
+                    }
                   />
                 </label>
                 <label>
                   종료
-                  <input
-                    type="datetime-local"
+                  <DateTimePicker
                     value={editing.form.endAt}
                     min={editing.form.startAt}
                     required
-                    onChange={(e) => setEditing({ ...editing, form: { ...editing.form, endAt: e.target.value } })}
+                    stepMinutes={10}
+                    onChange={(v) => setEditing({ ...editing, form: { ...editing.form, endAt: v } })}
                   />
                 </label>
               </div>

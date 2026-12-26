@@ -1,5 +1,6 @@
 import { useState } from 'react'
-import { useStats, type LabelCount } from '../../entities/stats/api'
+import { useStats, type LabelCount, type YearlyHr } from '../../entities/stats/api'
+import { DateRangePicker } from '../../shared/ui/DateRangePicker'
 import { Icon, type IconName } from '../../shared/ui/Icon'
 
 // 차트 라이브러리를 추가하지 않고 CSS(높이·너비·conic-gradient)로만 그린다.
@@ -129,18 +130,64 @@ function Donut({ title, rows, unit }: { title: string; rows: LabelCount[]; unit:
   )
 }
 
+/** 연도별 입사·퇴사 인원(막대)과 입사율·퇴사율(위 숫자) */
+function HrChart({ rows }: { rows: YearlyHr[] }) {
+  const max = Math.max(1, ...rows.flatMap((r) => [r.hires, r.retires]))
+  const last = rows[rows.length - 1]
+  return (
+    <div className="panel">
+      <div className="panel-header">
+        <strong className="with-legend">
+          연도별 입사율 · 퇴사율
+          <span className="legend-inline">
+            <span className="legend-dot" style={{ background: '#8fbf5a' }} /> 입사
+            <span className="legend-dot" style={{ background: '#ee8a4b' }} /> 퇴사
+          </span>
+        </strong>
+        {last && (
+          <span className="muted small">
+            {last.year}년 말 재직 {last.headcountEnd}명
+          </span>
+        )}
+      </div>
+      <div className="hr-chart">
+        {rows.map((r) => (
+          <div key={r.year} className="hr-year" title={`연초 ${r.headcountStart}명 → 연말 ${r.headcountEnd}명`}>
+            <div className="hr-rates">
+              <span className="hr-rate hire">{r.hireRate}%</span>
+              <span className="hr-rate retire">{r.retireRate}%</span>
+            </div>
+            <div className="hr-bars">
+              <span className="hr-bar hire" style={{ height: `${(r.hires / max) * 100}%` }}>
+                {r.hires > 0 && <b>{r.hires}</b>}
+              </span>
+              <span className="hr-bar retire" style={{ height: `${(r.retires / max) * 100}%` }}>
+                {r.retires > 0 && <b>{r.retires}</b>}
+              </span>
+            </div>
+            <span className="hr-label">{r.year}</span>
+          </div>
+        ))}
+      </div>
+      <p className="muted small hr-note">비율 = 해당 연도 입사(퇴사) 인원 ÷ 평균 재직 인원((연초+연말)÷2) × 100</p>
+    </div>
+  )
+}
+
 export function StatsPage() {
-  const [thisYear] = useState(() => new Date().getFullYear())
-  const [thisMonth] = useState(() => new Date().getMonth()) // 0-11
-  const [year, setYear] = useState(thisYear)
-  const { data, error, isPending } = useStats(year)
+  const [range, setRange] = useState(() => {
+    const y = new Date().getFullYear()
+    return { from: `${y}-01-01`, to: `${y}-12-31` }
+  })
+  const { data, error, isPending } = useStats(range.from, range.to)
+  const periodLabel = `${range.from.replaceAll('-', '.')} ~ ${range.to.replaceAll('-', '.')}`
 
   const months = data?.leaveByMonth ?? []
   const maxDays = Math.max(1, ...months.map((m) => m.days))
   const maxReq = Math.max(1, ...months.map((m) => m.requestCount))
   const totalDays = months.reduce((s, m) => s + m.days, 0)
-  const cur = year === thisYear ? (months[thisMonth]?.days ?? 0) : 0
-  const prev = year === thisYear && thisMonth > 0 ? (months[thisMonth - 1]?.days ?? 0) : 0
+  const cur = months[months.length - 1]?.days ?? 0
+  const prev = months[months.length - 2]?.days ?? 0
   const leaveDiff = cur - prev
 
   const headcount = sum(data?.employeesByDept ?? [])
@@ -157,14 +204,7 @@ export function StatsPage() {
       <div className="page-header">
         <h1>통계</h1>
         <label>
-          연도{' '}
-          <select value={year} onChange={(e) => setYear(Number(e.target.value))}>
-            {[thisYear + 1, thisYear, thisYear - 1, thisYear - 2].map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
+          기간 <DateRangePicker from={range.from} to={range.to} maxMonths={24} onChange={(from, to) => setRange({ from, to })} />
         </label>
       </div>
       {isPending && <p>불러오는 중…</p>}
@@ -184,11 +224,11 @@ export function StatsPage() {
             />
             <KpiCard
               icon="sun"
-              title={`${year}년 휴가 사용`}
+              title="기간 내 휴가 사용"
               value={`${totalDays}일`}
               badge={`${leaveDiff >= 0 ? '▲' : '▼'} ${Math.abs(leaveDiff)}일`}
               badgeTone={leaveDiff > 0 ? 'up' : leaveDiff < 0 ? 'down' : 'flat'}
-              caption="지난달 대비"
+              caption="기간 마지막 달 · 전월 대비"
               bars={months.map((m) => m.days)}
               color="#e9bf2c"
             />
@@ -224,7 +264,7 @@ export function StatsPage() {
                     <span className="legend-dot" style={{ background: '#f2cf4a' }} /> 사용 일수
                   </span>
                 </strong>
-                <span className="muted small">승인 기준 · {year}년</span>
+                <span className="muted small">승인 기준 · {periodLabel}</span>
               </div>
               <div className="capsule-chart">
                 <div className="capsule-axis">
@@ -247,8 +287,37 @@ export function StatsPage() {
             <GradientBars title="부서별 인원" rows={data.employeesByDept} unit="명" />
           </div>
 
+          <div className="stats-main">
+            <HrChart rows={data.hrByYear} />
+            <div className="panel att-stat">
+              <div className="panel-header">
+                <strong>근태 요약 (기간 내)</strong>
+              </div>
+              <div className="att-grid">
+                <div>
+                  <span className="muted small">출근 기록</span>
+                  <strong>{data.attendance.records}건</strong>
+                </div>
+                <div>
+                  <span className="muted small">지각</span>
+                  <strong>{data.attendance.lateCount}건</strong>
+                </div>
+                <div>
+                  <span className="muted small">지각률</span>
+                  <strong>
+                    {data.attendance.records ? Math.round((data.attendance.lateCount / data.attendance.records) * 100) : 0}%
+                  </strong>
+                </div>
+                <div>
+                  <span className="muted small">평균 근무</span>
+                  <strong>{data.attendance.avgHours}시간</strong>
+                </div>
+              </div>
+            </div>
+          </div>
+
           <div className="stats-bottom">
-            <Donut title={`휴가 결재 상태 (${year}년)`} rows={data.leaveByStatus} unit="건" />
+            <Donut title="휴가 결재 상태 (기간 내)" rows={data.leaveByStatus} unit="건" />
             <Donut title="업무 진행 상태" rows={data.tasksByStatus} unit="건" />
             <GradientBars title="직급별 인원" rows={data.employeesByPosition} unit="명" />
             <Donut title="게시판별 글 수" rows={data.postsByBoard} unit="개" />

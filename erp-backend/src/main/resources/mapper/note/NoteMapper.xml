@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.note.NoteMapper">
+
+    <select id="countActiveUsers" resultType="long">
+        SELECT COUNT(*)
+          FROM TB_USER
+         WHERE STATUS = 'ACTIVE'
+           AND USER_ID IN
+        <foreach collection="userIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <insert id="insert">
+        INSERT INTO TB_NOTE (SENDER_ID, RECEIVER_ID, CONTENT) VALUES (#{senderId}, #{receiverId}, #{content})
+    </insert>
+
+    <sql id="noteColumns">
+        SELECT N.NOTE_ID
+             , N.SENDER_ID
+             , S.USER_NAME AS SENDER_NAME
+             , N.RECEIVER_ID
+             , R.USER_NAME AS RECEIVER_NAME
+             , N.CONTENT
+             , N.READ_AT
+             , N.CREATED_AT
+          FROM TB_NOTE N
+          JOIN TB_USER S ON S.USER_ID = N.SENDER_ID
+          JOIN TB_USER R ON R.USER_ID = N.RECEIVER_ID
+    </sql>
+
+    <select id="findInbox" resultType="com.minierp.domain.note.NoteDtos$NoteItem">
+        <include refid="noteColumns"/>
+         WHERE N.RECEIVER_ID = #{userId} AND N.RECEIVER_DELETED = 'N'
+         ORDER BY N.NOTE_ID DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countInbox" resultType="long">
+        SELECT COUNT(*) FROM TB_NOTE WHERE RECEIVER_ID = #{userId} AND RECEIVER_DELETED = 'N'
+    </select>
+
+    <select id="findSent" resultType="com.minierp.domain.note.NoteDtos$NoteItem">
+        <include refid="noteColumns"/>
+         WHERE N.SENDER_ID = #{userId} AND N.SENDER_DELETED = 'N'
+         ORDER BY N.NOTE_ID DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countSent" resultType="long">
+        SELECT COUNT(*) FROM TB_NOTE WHERE SENDER_ID = #{userId} AND SENDER_DELETED = 'N'
+    </select>
+
+    <select id="countUnread" resultType="long">
+        SELECT COUNT(*) FROM TB_NOTE WHERE RECEIVER_ID = #{userId} AND RECEIVER_DELETED = 'N' AND READ_AT IS NULL
+    </select>
+
+    <update id="markRead">
+        UPDATE TB_NOTE SET READ_AT = SYSTIMESTAMP
+         WHERE NOTE_ID = #{noteId} AND RECEIVER_ID = #{userId} AND READ_AT IS NULL
+    </update>
+
+    <update id="deleteForUser">
+        UPDATE TB_NOTE
+           SET SENDER_DELETED   = CASE WHEN SENDER_ID = #{userId} THEN 'Y' ELSE SENDER_DELETED END
+             , RECEIVER_DELETED = CASE WHEN RECEIVER_ID = #{userId} THEN 'Y' ELSE RECEIVER_DELETED END
+         WHERE NOTE_ID = #{noteId}
+           AND (SENDER_ID = #{userId} OR RECEIVER_ID = #{userId})
+    </update>
+
+</mapper>
