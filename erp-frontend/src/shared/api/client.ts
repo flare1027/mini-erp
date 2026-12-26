@@ -45,7 +45,11 @@ async function request<T>(fn: () => Promise<{ data: ApiResponse<T> }>): Promise<
     return body.data as T
   } catch (e) {
     const err = e instanceof ApiRequestError ? e : toApiError(e)
-    if (err.status === 401) tokenStorage.clear()
+    // 토큰이 있었는데 401이면 만료/위조 → 로그인 화면으로. (로그인 실패 401은 토큰이 없으므로 제외)
+    if (err.status === 401 && tokenStorage.get()) {
+      tokenStorage.clear()
+      window.location.assign('/login')
+    }
     throw err
   }
 }
@@ -54,5 +58,6 @@ export const api = {
   get: <T>(url: string, params?: object) => request<T>(() => http.get(url, { params })),
   post: <T>(url: string, body?: unknown) => request<T>(() => http.post(url, body)),
   put: <T>(url: string, body?: unknown) => request<T>(() => http.put(url, body)),
+  patch: <T>(url: string, body?: unknown) => request<T>(() => http.patch(url, body)),
   delete: <T>(url: string) => request<T>(() => http.delete(url)),
 }
