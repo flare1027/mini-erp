@@ -29,6 +29,7 @@ public class AttachmentService {
 
     public static final String LEAVE = "LEAVE";
     public static final String EXPENSE = "EXPENSE";
+    public static final String MAIL = "MAIL";
     public static final int MAX_FILES = 5;
 
     /** 실행 파일 등을 막기 위해 확장자를 허용 목록으로 제한한다. */
@@ -110,8 +111,17 @@ public class AttachmentService {
         return new PathResource(path);
     }
 
-    /** 결재 문서를 볼 수 있는 사람(작성자·관리자)만 첨부도 볼 수 있다. */
+    /**
+     * 문서를 볼 수 있는 사람만 첨부도 볼 수 있다.
+     * 결재 문서는 작성자·관리자, 메일은 보낸 사람·받는 사람만(사생활 보호를 위해 관리자도 예외 없음).
+     */
     private void checkReadable(LoginUser user, String refType, long refId) {
+        if (MAIL.equals(refType)) {
+            if (!attachmentMapper.canReadMail(refId, user.userId())) {
+                throw new BusinessException(ErrorCode.FORBIDDEN, "첨부파일을 볼 권한이 없습니다.");
+            }
+            return;
+        }
         if (!LEAVE.equals(refType) && !EXPENSE.equals(refType)) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "잘못된 문서 종류입니다.");
         }

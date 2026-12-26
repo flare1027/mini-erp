@@ -1,7 +1,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { api, downloadFile } from '../../shared/api/client'
 
-export type AttachmentRef = 'LEAVE' | 'EXPENSE'
+export type AttachmentRef = 'LEAVE' | 'EXPENSE' | 'MAIL'
 
 export interface AttachmentItem {
   attachmentId: number

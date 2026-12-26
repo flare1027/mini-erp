@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { Link, useNavigate, useParams } from 'react-router'
+import { AttachmentList } from '../../entities/attachment/ui/AttachmentBox'
 import { useMe } from '../../entities/auth/api'
 import { useDeleteMail, useMail, useMails, type MailBox, type MailListItem } from '../../entities/mail/api'
 import { fmtDateTime } from '../../shared/lib/format'
@@ -98,7 +99,12 @@ function MailRow({ mail, inbox, active, onOpen }: { mail: MailListItem; inbox: b
           </span>
           <span className="mail-item-subject">
             {unread && <span className="dot" aria-label="안 읽음" />}
-            {mail.subject}
+            <span className="mail-item-subject-text">{mail.subject}</span>
+            {mail.attachmentCount > 0 && (
+              <span className="mail-item-clip" aria-label={`첨부 ${mail.attachmentCount}개`}>
+                <Icon name="paperclip" size={13} />
+              </span>
+            )}
           </span>
           <span className="mail-item-preview">{mail.preview}</span>
         </span>
@@ -155,6 +161,9 @@ function MailReader({ id, box }: { id: number; box: MailBox }) {
         <span className="muted small mail-reader-time">{fmtDateTime(mail.sentAt)}</span>
       </div>
       <div className="mail-reader-content">{mail.content}</div>
+      <div className="mail-reader-attach">
+        <AttachmentList refType="MAIL" refId={id} />
+      </div>
       {remove.error && <p className="error">{remove.error.message}</p>}
     </article>
   )

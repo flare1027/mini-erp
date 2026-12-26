@@ -47,6 +47,7 @@
              , M.SENT_AT
              , R.READ_AT
              , <include refid="preview"/> AS PREVIEW
+             , (SELECT COUNT(*) FROM TB_ATTACHMENT A WHERE A.REF_TYPE = 'MAIL' AND A.REF_ID = M.MAIL_ID) AS ATTACHMENT_COUNT
           FROM TB_MAIL_RECIPIENT R
           JOIN TB_MAIL M ON M.MAIL_ID = R.MAIL_ID
           JOIN TB_USER S ON S.USER_ID = M.SENDER_ID
@@ -79,6 +80,7 @@
              , M.SENT_AT
              , NULL AS READ_AT
              , <include refid="preview"/> AS PREVIEW
+             , (SELECT COUNT(*) FROM TB_ATTACHMENT A WHERE A.REF_TYPE = 'MAIL' AND A.REF_ID = M.MAIL_ID) AS ATTACHMENT_COUNT
           FROM TB_MAIL M
           JOIN TB_USER S ON S.USER_ID = M.SENDER_ID
         <include refid="sentWhere"/>
