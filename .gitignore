@@ -21,3 +21,5 @@ uploads/
 # frontend
 erp-frontend/node_modules/
 erp-frontend/dist/
+
+__pycache__/
