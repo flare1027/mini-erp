@@ -56,6 +56,16 @@ export function useProjects(status: string, page: number) {
   })
 }
 
+/** 프로젝트 이름 검색(일정에 연결할 때). 한 글자부터 최대 8건. */
+export function useProjectSearch(keyword: string) {
+  return useQuery({
+    queryKey: [...projectKeys.all, 'search', keyword] as const,
+    queryFn: () => api.get<PageResponse<Project>>('/projects', { keyword, size: 8 }),
+    enabled: keyword.length > 0,
+    placeholderData: keepPreviousData,
+  })
+}
+
 export function useProject(id: number) {
   return useQuery({ queryKey: projectKeys.detail(id), queryFn: () => api.get<Project>(`/projects/${id}`) })
 }

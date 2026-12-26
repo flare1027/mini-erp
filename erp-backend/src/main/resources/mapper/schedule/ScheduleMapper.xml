@@ -11,41 +11,96 @@
              , S.END_AT
              , S.OWNER_ID
              , U.USER_NAME AS OWNER_NAME
+             , S.PROJECT_ID
+             , PJ.PROJECT_NAME
           FROM TB_SCHEDULE S
           JOIN TB_USER U ON U.USER_ID = S.OWNER_ID
+          LEFT JOIN TB_PROJECT PJ ON PJ.PROJECT_ID = S.PROJECT_ID
     </sql>
 
-    <!-- 기간이 [from, to)와 겹치는 회사 일정 + 내 개인 일정 -->
-    <select id="findInRange" resultType="com.minierp.domain.schedule.ScheduleDtos$ScheduleItem">
+    <!-- 기간이 [from, to)와 겹치는 회사 일정 + 내 일정 + 내가 참여하는 일정 -->
+    <select id="findInRange" resultType="com.minierp.domain.schedule.ScheduleDtos$ScheduleRow">
         <include refid="scheduleColumns"/>
-         WHERE (S.SCOPE = 'COMPANY' OR S.OWNER_ID = #{userId})
+         WHERE (S.SCOPE = 'COMPANY'
+                OR S.OWNER_ID = #{userId}
+                OR EXISTS (SELECT 1 FROM TB_SCHEDULE_ATTENDEE A
+                            WHERE A.SCHEDULE_ID = S.SCHEDULE_ID AND A.USER_ID = #{userId}))
            AND S.START_AT &lt; #{to}
            AND S.END_AT   &gt;= #{from}
          ORDER BY S.START_AT, S.SCHEDULE_ID
     </select>
 
-    <select id="findById" resultType="com.minierp.domain.schedule.ScheduleDtos$ScheduleItem">
+    <select id="findById" resultType="com.minierp.domain.schedule.ScheduleDtos$ScheduleRow">
         <include refid="scheduleColumns"/>
          WHERE S.SCHEDULE_ID = #{scheduleId}
     </select>
 
-    <insert id="insert">
-        INSERT INTO TB_SCHEDULE (SCOPE, TITLE, MEMO, START_AT, END_AT, OWNER_ID)
-        VALUES (#{req.scope}, #{req.title}, #{req.memo}, #{req.startAt}, #{req.endAt}, #{ownerId})
+    <select id="findAttendees" resultType="com.minierp.domain.schedule.ScheduleDtos$AttendeeRow">
+        SELECT A.SCHEDULE_ID
+             , A.USER_ID
+             , U.USER_NAME
+          FROM TB_SCHEDULE_ATTENDEE A
+          JOIN TB_USER U ON U.USER_ID = A.USER_ID
+         WHERE A.SCHEDULE_ID IN
+        <foreach collection="scheduleIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+         ORDER BY A.SCHEDULE_ID, U.USER_NAME
+    </select>
+
+    <select id="lockOwner" resultType="string">
+        SELECT USER_ID FROM TB_USER WHERE USER_ID = #{userId} FOR UPDATE
+    </select>
+
+    <!-- 같은 사람이 같은 제목·같은 시각으로 이미 등록한 일정(더블 클릭·재전송으로 생긴 중복) -->
+    <select id="existsSame" resultType="boolean">
+        SELECT CASE WHEN EXISTS (
+                   SELECT 1 FROM TB_SCHEDULE
+                    WHERE OWNER_ID = #{ownerId}
+                      AND TITLE    = #{req.title}
+                      AND START_AT = #{req.startAt}
+                      AND END_AT   = #{req.endAt}
+                      <if test="excludeId != null">AND SCHEDULE_ID &lt;&gt; #{excludeId}</if>
+               ) THEN 1 ELSE 0 END
+          FROM DUAL
+    </select>
+
+    <select id="existsProject" resultType="boolean">
+        SELECT CASE WHEN EXISTS (SELECT 1 FROM TB_PROJECT WHERE PROJECT_ID = #{projectId}) THEN 1 ELSE 0 END FROM DUAL
+    </select>
+
+    <select id="countActiveUsers" resultType="int">
+        SELECT COUNT(*) FROM TB_USER
+         WHERE STATUS = 'ACTIVE'
+           AND USER_ID IN
+        <foreach collection="userIds" item="id" open="(" separator="," close=")">#{id}</foreach>
+    </select>
+
+    <insert id="insert" useGeneratedKeys="true" keyProperty="scheduleId" keyColumn="SCHEDULE_ID">
+        INSERT INTO TB_SCHEDULE (SCOPE, TITLE, MEMO, START_AT, END_AT, OWNER_ID, PROJECT_ID)
+        VALUES (#{req.scope}, #{req.title}, #{req.memo}, #{req.startAt}, #{req.endAt}, #{ownerId},
+                #{req.projectId, jdbcType=NUMERIC})
     </insert>
 
     <update id="update">
         UPDATE TB_SCHEDULE
-           SET SCOPE    = #{req.scope}
-             , TITLE    = #{req.title}
-             , MEMO     = #{req.memo}
-             , START_AT = #{req.startAt}
-             , END_AT   = #{req.endAt}
+           SET SCOPE      = #{req.scope}
+             , TITLE      = #{req.title}
+             , MEMO       = #{req.memo}
+             , START_AT   = #{req.startAt}
+             , END_AT     = #{req.endAt}
+             , PROJECT_ID = #{req.projectId, jdbcType=NUMERIC}
          WHERE SCHEDULE_ID = #{scheduleId}
     </update>
 
     <delete id="delete">
         DELETE FROM TB_SCHEDULE WHERE SCHEDULE_ID = #{scheduleId}
+    </delete>
+
+    <insert id="insertAttendee">
+        INSERT INTO TB_SCHEDULE_ATTENDEE (SCHEDULE_ID, USER_ID) VALUES (#{scheduleId}, #{userId})
+    </insert>
+
+    <delete id="deleteAttendees">
+        DELETE FROM TB_SCHEDULE_ATTENDEE WHERE SCHEDULE_ID = #{scheduleId}
     </delete>
 
 </mapper>

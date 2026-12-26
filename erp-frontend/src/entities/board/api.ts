@@ -19,7 +19,18 @@ export interface PostListItem {
   writerId: string
   writerName: string
   createdAt: string
+  securityLevel: SecurityLevel
+  securityLevelName: string | null
 }
+
+export type SecurityLevel = 'NORMAL' | 'CONFIDENTIAL' | 'SECRET'
+
+/** 등급별 열람 기준 안내(실제 기준은 서버의 공통코드 SECURITY_LEVEL) */
+export const SECURITY_LEVELS: { value: SecurityLevel; label: string; hint: string }[] = [
+  { value: 'NORMAL', label: '일반', hint: '전 직원' },
+  { value: 'CONFIDENTIAL', label: '대외비', hint: '과장 이상' },
+  { value: 'SECRET', label: '극비', hint: '부장 이상' },
+]
 
 export interface PostDetail extends PostListItem {
   content: string
@@ -30,6 +41,7 @@ export interface PostInput {
   title: string
   content: string
   pinned: boolean
+  securityLevel: SecurityLevel
 }
 
 export const boardKeys = {

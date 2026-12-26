@@ -29,12 +29,12 @@ public class BoardController {
 
     @GetMapping
     public ApiResponse<PageResponse<PostListItem>> list(@PathVariable String boardCode, PostSearchCondition cond) {
-        return ApiResponse.ok(boardService.getPosts(boardCode, cond));
+        return ApiResponse.ok(boardService.getPosts(CurrentUser.get(), boardCode, cond));
     }
 
     @GetMapping("/{postId}")
     public ApiResponse<PostDetail> detail(@PathVariable String boardCode, @PathVariable long postId) {
-        return ApiResponse.ok(boardService.getPost(boardCode, postId));
+        return ApiResponse.ok(boardService.getPost(CurrentUser.get(), boardCode, postId));
     }
 
     @PostMapping

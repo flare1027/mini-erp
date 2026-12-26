@@ -10,6 +10,9 @@ export interface ScheduleItem {
   endAt: string
   ownerId: string
   ownerName: string
+  projectId: number | null
+  projectName: string | null
+  attendees: { userId: string; userName: string }[]
 }
 
 export interface ScheduleInput {
@@ -18,6 +21,8 @@ export interface ScheduleInput {
   memo: string
   startAt: string
   endAt: string
+  projectId: number | null
+  attendeeIds: string[]
 }
 
 export const scheduleKeys = {

@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react'
+import { useSearchParams } from 'react-router'
 import { useIsAdmin, useMe } from '../../entities/auth/api'
 import {
   useDeleteSchedule,
@@ -10,12 +11,19 @@ import {
 import { fmtTime, toDateString } from '../../shared/lib/format'
 import { Modal } from '../../shared/ui/Modal'
 import { DateTimePicker } from '../../shared/ui/DateTimePicker'
+import { MonthPicker } from '../../shared/ui/MonthPicker'
+import { UserPicker } from '../../entities/org/ui/UserPicker'
+import { ProjectPicker } from '../../entities/project/ui/ProjectPicker'
 
 const WEEK = ['일', '월', '화', '수', '목', '금', '토']
 
 interface Editing {
   id?: number
   form: ScheduleInput
+  project: { projectId: number; projectName: string } | null
+  /** 읽기 전용일 때 보여 줄 등록자·참여자 이름 */
+  ownerName?: string
+  attendeeNames?: string[]
   readOnly: boolean
 }
 
@@ -36,7 +44,12 @@ function buildCells(base: Date) {
 }
 
 export function SchedulePage() {
-  const [base, setBase] = useState(() => new Date())
+  const [params] = useSearchParams()
+  // 알림 링크(/schedules?month=2026-12)로 들어오면 그 달을 연다.
+  const [base, setBase] = useState(() => {
+    const m = /^(\d{4})-(\d{2})$/.exec(params.get('month') ?? '')
+    return m ? new Date(Number(m[1]), Number(m[2]) - 1, 1) : new Date()
+  })
   const [editing, setEditing] = useState<Editing | null>(null)
   const month = monthKey(base)
   const { data = [], error } = useMonthSchedules(month)
@@ -62,7 +75,16 @@ export function SchedulePage() {
 
   function openNew(day: string) {
     setEditing({
-      form: { scope: 'PERSONAL', title: '', memo: '', startAt: `${day}T09:00`, endAt: `${day}T10:00` },
+      form: {
+        scope: 'PERSONAL',
+        title: '',
+        memo: '',
+        startAt: `${day}T09:00`,
+        endAt: `${day}T10:00`,
+        projectId: null,
+        attendeeIds: [],
+      },
+      project: null,
       readOnly: false,
     })
   }
@@ -71,13 +93,20 @@ export function SchedulePage() {
     const canEdit = s.ownerId === me?.userId || (s.scope === 'COMPANY' && isAdmin)
     setEditing({
       id: s.scheduleId,
-      form: { scope: s.scope, title: s.title, memo: s.memo ?? '', startAt: s.startAt.slice(0, 16), endAt: s.endAt.slice(0, 16) },
+      form: {
+        scope: s.scope,
+        title: s.title,
+        memo: s.memo ?? '',
+        startAt: s.startAt.slice(0, 16),
+        endAt: s.endAt.slice(0, 16),
+        projectId: s.projectId,
+        attendeeIds: s.attendees.map((a) => a.userId),
+      },
+      project: s.projectId !== null ? { projectId: s.projectId, projectName: s.projectName ?? '' } : null,
+      ownerName: s.ownerName,
+      attendeeNames: s.attendees.map((a) => a.userName),
       readOnly: !canEdit,
     })
-  }
-
-  function moveMonth(diff: number) {
-    setBase((b) => new Date(b.getFullYear(), b.getMonth() + diff, 1))
   }
 
   return (
@@ -85,15 +114,10 @@ export function SchedulePage() {
       <div className="page-header">
         <h1>일정 관리</h1>
         <div className="calendar-nav">
-          <button type="button" onClick={() => moveMonth(-1)}>
-            ◀
-          </button>
-          <strong>
-            {base.getFullYear()}년 {base.getMonth() + 1}월
-          </strong>
-          <button type="button" onClick={() => moveMonth(1)}>
-            ▶
-          </button>
+          <MonthPicker
+            value={month}
+            onChange={(m) => setBase(new Date(Number(m.slice(0, 4)), Number(m.slice(5, 7)) - 1, 1))}
+          />
           <button type="button" onClick={() => setBase(new Date())}>
             오늘
           </button>
@@ -131,7 +155,9 @@ export function SchedulePage() {
                   key={s.scheduleId}
                   type="button"
                   className={`calendar-event chip-${s.scope.toLowerCase()}`}
-                  title={`${s.title} (${s.ownerName})`}
+                  title={`${s.title} (${s.ownerName})${s.projectName ? ` · ${s.projectName}` : ''}${
+                    s.attendees.length > 0 ? ` · 참여 ${s.attendees.map((a) => a.userName).join(', ')}` : ''
+                  }`}
                   onClick={(e) => {
                     e.stopPropagation()
                     openItem(s)
@@ -183,32 +209,55 @@ export function SchedulePage() {
                   onChange={(e) => setEditing({ ...editing, form: { ...editing.form, title: e.target.value } })}
                 />
               </label>
-              <div className="form-row">
-                <label>
-                  시작
-                  <DateTimePicker
-                    value={editing.form.startAt}
-                    required
-                    stepMinutes={10}
-                    onChange={(v) =>
-                      setEditing({
-                        ...editing,
-                        form: { ...editing.form, startAt: v, endAt: editing.form.endAt < v ? v : editing.form.endAt },
-                      })
+              {editing.readOnly ? (
+                <dl className="schedule-meta">
+                  <dt>등록</dt>
+                  <dd>{editing.ownerName}</dd>
+                  <dt>프로젝트</dt>
+                  <dd>{editing.project?.projectName ?? '없음'}</dd>
+                  <dt>참여자</dt>
+                  <dd>{editing.attendeeNames?.length ? editing.attendeeNames.join(', ') : '없음'}</dd>
+                </dl>
+              ) : (
+                <>
+                  <ProjectPicker
+                    value={editing.project}
+                    onChange={(project) =>
+                      setEditing({ ...editing, project, form: { ...editing.form, projectId: project?.projectId ?? null } })
                     }
                   />
-                </label>
-                <label>
-                  종료
-                  <DateTimePicker
-                    value={editing.form.endAt}
-                    min={editing.form.startAt}
-                    required
-                    stepMinutes={10}
-                    onChange={(v) => setEditing({ ...editing, form: { ...editing.form, endAt: v } })}
+                  <UserPicker
+                    label="참여자"
+                    placeholder="이름으로 검색해 추가 (추가된 사람에게 알림이 갑니다)"
+                    value={editing.form.attendeeIds}
+                    onChange={(attendeeIds) => setEditing({ ...editing, form: { ...editing.form, attendeeIds } })}
                   />
-                </label>
-              </div>
+                </>
+              )}
+              <label>
+                시작
+                <DateTimePicker
+                  value={editing.form.startAt}
+                  required
+                  stepMinutes={10}
+                  onChange={(v) =>
+                    setEditing({
+                      ...editing,
+                      form: { ...editing.form, startAt: v, endAt: editing.form.endAt < v ? v : editing.form.endAt },
+                    })
+                  }
+                />
+              </label>
+              <label>
+                종료
+                <DateTimePicker
+                  value={editing.form.endAt}
+                  min={editing.form.startAt}
+                  required
+                  stepMinutes={10}
+                  onChange={(v) => setEditing({ ...editing, form: { ...editing.form, endAt: v } })}
+                />
+              </label>
               <label>
                 메모
                 <textarea

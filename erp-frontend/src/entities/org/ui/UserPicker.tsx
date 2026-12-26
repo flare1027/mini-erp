@@ -6,10 +6,16 @@ interface Props {
   value: string[]
   onChange: (ids: string[]) => void
   label?: string
+  placeholder?: string
 }
 
-/** 이름·메일·부서 한 글자만 쳐도 후보가 뜨는 받는 사람 입력. 메일·쪽지에서 같이 쓴다. */
-export function UserPicker({ value: receiverIds, onChange: setReceiverIds, label = '받는 사람' }: Props) {
+/** 이름·메일·부서 한 글자만 쳐도 후보가 뜨는 사람 선택 입력. 메일·쪽지 받는 사람, 일정 참여자에서 같이 쓴다. */
+export function UserPicker({
+  value: receiverIds,
+  onChange: setReceiverIds,
+  label = '받는 사람',
+  placeholder = '이름이나 메일 주소로 검색',
+}: Props) {
   const { data: me } = useMe()
   const { data: users = [] } = useUserOptions()
   const [keyword, setKeyword] = useState('')
@@ -68,13 +74,13 @@ export function UserPicker({ value: receiverIds, onChange: setReceiverIds, label
             <div className="autocomplete">
               <input
                 value={keyword}
-                placeholder={receiverIds.length === 0 ? '이름이나 메일 주소로 검색' : ''}
+                placeholder={receiverIds.length === 0 ? placeholder : ''}
                 onChange={(e) => {
                   setKeyword(e.target.value)
                   setActive(0)
                 }}
                 onKeyDown={onKeyDown}
-                aria-label="받는 사람 검색"
+                aria-label={`${label} 검색`}
               />
               {q && (
                 <ul className="autocomplete-list" role="listbox">

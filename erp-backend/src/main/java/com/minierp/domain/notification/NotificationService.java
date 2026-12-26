@@ -6,7 +6,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 
-/** 다른 도메인(결재·메일·쪽지)이 같은 트랜잭션 안에서 호출해 알림을 남긴다. */
+/** 다른 도메인(결재·메일·쪽지·일정)이 같은 트랜잭션 안에서 호출해 알림을 남긴다. */
 @Service
 @Transactional(readOnly = true)
 public class NotificationService {
@@ -14,6 +14,7 @@ public class NotificationService {
     public static final String APPROVAL = "APPROVAL";
     public static final String MAIL = "MAIL";
     public static final String NOTE = "NOTE";
+    public static final String SCHEDULE = "SCHEDULE";
 
     private static final int RECENT_LIMIT = 20;
 

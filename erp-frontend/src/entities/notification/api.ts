@@ -3,7 +3,7 @@ import { api } from '../../shared/api/client'
 
 export interface Notification {
   notiId: number
-  notiType: 'APPROVAL' | 'MAIL' | 'NOTE'
+  notiType: 'APPROVAL' | 'MAIL' | 'NOTE' | 'SCHEDULE'
   message: string
   link: string | null
   readYn: 'Y' | 'N'

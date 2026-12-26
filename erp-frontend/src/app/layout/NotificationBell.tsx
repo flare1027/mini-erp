@@ -10,7 +10,12 @@ import {
 import { Icon, type IconName } from '../../shared/ui/Icon'
 import { Popover } from '../../shared/ui/DatePicker'
 
-const TYPE_ICON: Record<Notification['notiType'], IconName> = { APPROVAL: 'approval', MAIL: 'mail', NOTE: 'chat' }
+const TYPE_ICON: Record<Notification['notiType'], IconName> = {
+  APPROVAL: 'approval',
+  MAIL: 'mail',
+  NOTE: 'chat',
+  SCHEDULE: 'calendar',
+}
 
 function ago(iso: string): string {
   const diff = (Date.now() - new Date(iso).getTime()) / 1000

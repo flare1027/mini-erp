@@ -110,7 +110,7 @@ public class StatsService {
                 mailService.unreadCount(user),
                 leaveService.getBalance(user.userId(), today.getYear()),
                 scheduleService.getDay(user, today),
-                boardService.getPosts(BoardService.NOTICE, new PostSearchCondition(null, 1, 5)).content(),
+                boardService.getPosts(user, BoardService.NOTICE, new PostSearchCondition(null, 1, 5)).content(),
                 attendanceService.today(user.userId()),
                 todoService.countOpen(user.userId()),
                 noteService.unreadCount(user),

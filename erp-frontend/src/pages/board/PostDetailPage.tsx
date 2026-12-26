@@ -1,3 +1,4 @@
+import { SecurityBadge } from '../../entities/board/ui/SecurityBadge'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useMe } from '../../entities/auth/api'
 import { BOARD_NAMES, isBoardCode, useDeletePost, usePost, type BoardCode } from '../../entities/board/api'
@@ -25,7 +26,8 @@ function PostDetail({ board, id }: { board: BoardCode; id: number }) {
       <p className="muted small">{BOARD_NAMES[board]}</p>
       <div className="page-header">
         <h1>
-          {post.pinnedYn === 'Y' && <span className="chip chip-company">공지</span>} {post.title}
+          {post.pinnedYn === 'Y' && <span className="chip chip-company">공지</span>}{' '}
+          <SecurityBadge level={post.securityLevel} name={post.securityLevelName} /> {post.title}
         </h1>
         <div className="actions">
           {canEdit && (
@@ -54,6 +56,8 @@ function PostDetail({ board, id }: { board: BoardCode; id: number }) {
         <dl className="meta">
           <dt>작성자</dt>
           <dd>{post.writerName}</dd>
+          <dt>보안 등급</dt>
+          <dd>{post.securityLevelName ?? '일반'}</dd>
           <dt>작성일</dt>
           <dd>
             {fmtDateTime(post.createdAt)}

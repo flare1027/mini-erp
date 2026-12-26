@@ -598,3 +598,25 @@ button.doc-check:hover { background: #eef3f7; }
 .mail-item-subject { display: flex; align-items: center; gap: 4px; }
 .mail-item-subject-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .mail-item-clip { flex: none; display: inline-flex; color: var(--muted); }
+
+/* ===== 게시판 보안 등급 ===== */
+.security-badge { display: inline-flex; align-items: center; gap: 3px; padding: 2px 8px; border-radius: 999px; font-size: 11.5px; font-weight: 700; vertical-align: middle; }
+.security-badge.confidential { background: #fdf0d8; color: #9a6413; }
+.security-badge.secret { background: #fbe1dc; color: #b23b2a; }
+.security-field { display: flex; flex-direction: column; gap: 6px; font-size: 14px; }
+.security-field p { margin: 0; }
+.segmented.security-seg { align-self: flex-start; background: var(--line); border-color: var(--border); }
+.segmented.security-seg button { display: inline-flex; align-items: center; gap: 4px; color: var(--text); }
+.segmented.security-seg button small { color: var(--muted); font-weight: 400; margin-left: 2px; }
+.segmented.security-seg button.active { box-shadow: 0 2px 8px rgba(36, 49, 59, .12); }
+
+/* 팝업 안에는 스크롤을 만들지 않는다: 내용이 폭을 넘으면 줄바꿈하고, 화면보다 길면 배경(페이지)이 스크롤된다.
+   overflow를 visible로 둬야 자동완성 목록이 팝업 밖으로 겹쳐 보인다. */
+.modal-backdrop { overflow-y: auto; padding: 24px 0; }
+.modal { overflow: visible; max-height: none; margin: auto; }
+.schedule-meta { display: grid; grid-template-columns: 72px 1fr; gap: 6px 12px; margin: 0; font-size: 14px; }
+.schedule-meta dt { color: var(--muted); }
+.schedule-meta dd { margin: 0; }
+.modal .form-row > * { min-width: 0; }
+.modal .datetime-picker { flex-wrap: wrap; max-width: 100%; }
+.modal input, .modal select, .modal textarea { max-width: 100%; }

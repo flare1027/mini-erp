@@ -8,6 +8,23 @@
         <if test="keyword != null and keyword != ''">
            AND P.TITLE LIKE '%' || #{keyword} || '%'
         </if>
+        <include refid="readable"/>
+    </sql>
+
+    <!-- 보안 등급 열람 조건: 관리자 · 작성자 본인 · 내 직급 순위 >= 등급의 최소 직급.
+         등급 코드가 없으면 99로 보아 아무도 못 보게 한다(실패 시 닫힘). -->
+    <sql id="readable">
+        <if test="viewer != null and !viewer.admin">
+           AND ( P.WRITER_ID = #{viewer.userId}
+              OR NVL((SELECT SL.SORT_ORDER FROM TB_CODE SL
+                       WHERE SL.GROUP_CODE = 'SECURITY_LEVEL' AND SL.CODE = P.SECURITY_LEVEL), 99) &lt;= #{viewer.rank} )
+        </if>
+    </sql>
+
+    <sql id="securityColumns">
+             , P.SECURITY_LEVEL
+             , (SELECT SL.CODE_NAME FROM TB_CODE SL
+                 WHERE SL.GROUP_CODE = 'SECURITY_LEVEL' AND SL.CODE = P.SECURITY_LEVEL) AS SECURITY_LEVEL_NAME
     </sql>
 
     <!-- 고정글이 항상 위, 그 다음 최신순 -->
@@ -20,6 +37,7 @@
              , P.WRITER_ID
              , U.USER_NAME AS WRITER_NAME
              , P.CREATED_AT
+        <include refid="securityColumns"/>
           FROM TB_POST P
           JOIN TB_USER U ON U.USER_ID = P.WRITER_ID
         <include refid="postWhere"/>
@@ -44,11 +62,24 @@
              , U.USER_NAME AS WRITER_NAME
              , P.CREATED_AT
              , P.UPDATED_AT
+        <include refid="securityColumns"/>
           FROM TB_POST P
           JOIN TB_USER U ON U.USER_ID = P.WRITER_ID
          WHERE P.POST_ID = #{postId}
            AND P.BOARD_CODE = #{boardCode}
            AND P.DELETED_YN = 'N'
+        <include refid="readable"/>
+    </select>
+
+    <select id="findPositionRank" resultType="int">
+        SELECT NVL(MAX(C.SORT_ORDER), 0)
+          FROM TB_USER U
+          LEFT JOIN TB_CODE C ON C.GROUP_CODE = 'POSITION' AND C.CODE = U.POSITION_CODE
+         WHERE U.USER_ID = #{userId}
+    </select>
+
+    <select id="findSecurityRank" resultType="java.lang.Integer">
+        SELECT SORT_ORDER FROM TB_CODE WHERE GROUP_CODE = 'SECURITY_LEVEL' AND CODE = #{securityLevel}
     </select>
 
     <update id="increaseViewCount">
@@ -58,8 +89,8 @@
     </update>
 
     <insert id="insertPost" useGeneratedKeys="true" keyProperty="postId" keyColumn="POST_ID">
-        INSERT INTO TB_POST (BOARD_CODE, TITLE, CONTENT, PINNED_YN, WRITER_ID)
-        VALUES (#{boardCode}, #{title}, #{content}, #{pinnedYn}, #{writerId})
+        INSERT INTO TB_POST (BOARD_CODE, TITLE, CONTENT, PINNED_YN, WRITER_ID, SECURITY_LEVEL)
+        VALUES (#{boardCode}, #{title}, #{content}, #{pinnedYn}, #{writerId}, #{securityLevel})
     </insert>
 
     <update id="updatePost">
@@ -67,6 +98,7 @@
            SET TITLE      = #{title}
              , CONTENT    = #{content}
              , PINNED_YN  = #{pinnedYn}
+             , SECURITY_LEVEL = #{securityLevel}
              , UPDATED_AT = SYSTIMESTAMP
          WHERE POST_ID = #{postId}
            AND DELETED_YN = 'N'

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { Link, Navigate, useNavigate, useParams } from 'react-router'
 import { useIsAdmin } from '../../entities/auth/api'
 import { BOARD_NAMES, isBoardCode, usePosts, type BoardCode } from '../../entities/board/api'
+import { SecurityBadge } from '../../entities/board/ui/SecurityBadge'
 import { fmtDate } from '../../shared/lib/format'
 import { Pagination } from '../../shared/ui/Pagination'
 
@@ -72,7 +73,9 @@ function PostList({ board }: { board: BoardCode }) {
                   onClick={() => navigate(`/board/${board}/${p.postId}`)}
                 >
                   <td>{p.pinnedYn === 'Y' ? <span className="chip chip-company">공지</span> : p.postId}</td>
-                  <td>{p.title}</td>
+                  <td>
+                    <SecurityBadge level={p.securityLevel} name={p.securityLevelName} /> {p.title}
+                  </td>
                   <td>{p.writerName}</td>
                   <td>{fmtDate(p.createdAt)}</td>
                   <td>{p.viewCount}</td>
