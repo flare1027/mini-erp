@@ -5,11 +5,14 @@ import { useMyMenus } from '../../entities/menu/api'
 import { useUnreadCount } from '../../entities/mail/api'
 import { Icon } from '../../shared/ui/Icon'
 import { menuIcon } from '../../shared/lib/menuIcon'
+import { useUnreadNotes } from '../../entities/note/api'
+import { NotificationBell } from './NotificationBell'
 
 export function AppLayout() {
   const { data: me } = useMe()
   const { data: menus = [], error } = useMyMenus()
   const { data: unread = 0 } = useUnreadCount()
+  const { data: unreadNotes = 0 } = useUnreadNotes()
   const [today] = useState(() =>
     new Intl.DateTimeFormat('ko-KR', { month: 'long', day: 'numeric', weekday: 'long' }).format(new Date()),
   )
@@ -47,7 +50,9 @@ export function AppLayout() {
 
           {me && (
             <div className="user-card">
-              <span className="avatar">{me.userName.slice(0, 1)}</span>
+              <Link to="/mypage" className="avatar" title="내 정보">
+                {me.userName.slice(0, 1)}
+              </Link>
               <div className="user-card-text">
                 <strong>
                   {me.userName} {me.positionName}
@@ -71,10 +76,15 @@ export function AppLayout() {
               <Link to="/schedules" className="icon-btn" title="일정">
                 <Icon name="calendar" size={17} />
               </Link>
+              <Link to="/notes" className="icon-btn" title="쪽지">
+                <Icon name="chat" size={17} />
+                {unreadNotes > 0 && <span className="count-dot">{unreadNotes}</span>}
+              </Link>
               <Link to="/mail/inbox" className="icon-btn" title="받은 메일">
                 <Icon name="mail" size={17} />
                 {unread > 0 && <span className="count-dot">{unread}</span>}
               </Link>
+              <NotificationBell />
             </div>
           </header>
           <main className="layout-main">

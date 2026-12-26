@@ -11,10 +11,7 @@ import java.util.List;
 @Mapper
 public interface LeaveMapper {
 
-    int insertLeave(@Param("userId") String userId, @Param("leaveType") String leaveType,
-                    @Param("startDate") LocalDate startDate, @Param("endDate") LocalDate endDate,
-                    @Param("days") BigDecimal days, @Param("reason") String reason,
-                    @Param("remark") String remark);
+    int insertLeave(LeaveDtos.LeaveInsert insert);
 
     boolean existsOverlap(@Param("userId") String userId, @Param("startDate") LocalDate startDate,
                           @Param("endDate") LocalDate endDate);

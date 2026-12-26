@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.attendance.AttendanceMapper">
+
+    <sql id="itemColumns">
+        SELECT A.WORK_DATE
+             , A.CHECK_IN
+             , A.CHECK_OUT
+             , CASE WHEN A.CHECK_OUT IS NOT NULL
+                    THEN ROUND((CAST(A.CHECK_OUT AS DATE) - CAST(A.CHECK_IN AS DATE)) * 24, 1) END AS WORK_HOURS
+             , CASE WHEN TO_CHAR(A.CHECK_IN, 'HH24MI') &gt; '0900' THEN 'Y' ELSE 'N' END AS LATE_YN
+          FROM TB_ATTENDANCE A
+    </sql>
+
+    <select id="findDay" resultType="com.minierp.domain.attendance.AttendanceDtos$AttendanceItem">
+        <include refid="itemColumns"/>
+         WHERE A.USER_ID = #{userId}
+           AND A.WORK_DATE = #{workDate}
+    </select>
+
+    <insert id="insertCheckIn">
+        INSERT INTO TB_ATTENDANCE (USER_ID, WORK_DATE, CHECK_IN)
+        VALUES (#{userId}, #{workDate}, SYSTIMESTAMP)
+    </insert>
+
+    <update id="updateCheckOut">
+        UPDATE TB_ATTENDANCE
+           SET CHECK_OUT = SYSTIMESTAMP
+         WHERE USER_ID = #{userId}
+           AND WORK_DATE = #{workDate}
+           AND CHECK_OUT IS NULL
+    </update>
+
+    <select id="findRange" resultType="com.minierp.domain.attendance.AttendanceDtos$AttendanceItem">
+        <include refid="itemColumns"/>
+         WHERE A.USER_ID = #{userId}
+           AND A.WORK_DATE BETWEEN #{from} AND #{to}
+         ORDER BY A.WORK_DATE DESC
+    </select>
+
+    <!-- 재직자 전체의 오늘 상태. 출근 기록이 없으면 승인된 휴가 여부로 휴가/미출근을 가른다. -->
+    <select id="findTeamStatus" resultType="com.minierp.domain.attendance.AttendanceDtos$TeamStatus">
+        SELECT U.USER_ID
+             , U.USER_NAME
+             , D.DEPT_NAME
+             , P.CODE_NAME AS POSITION_NAME
+             , A.CHECK_IN
+             , A.CHECK_OUT
+             , CASE
+                   WHEN A.CHECK_OUT IS NOT NULL THEN 'DONE'
+                   WHEN A.CHECK_IN IS NOT NULL THEN 'WORKING'
+                   WHEN EXISTS (SELECT 1 FROM TB_LEAVE_REQUEST L
+                                 WHERE L.USER_ID = U.USER_ID
+                                   AND L.STATUS = 'APPROVED'
+                                   AND #{workDate} BETWEEN L.START_DATE AND L.END_DATE) THEN 'LEAVE'
+                   ELSE 'ABSENT'
+               END AS STATUS
+          FROM TB_USER U
+          LEFT JOIN TB_DEPT D ON D.DEPT_ID = U.DEPT_ID
+          LEFT JOIN TB_CODE P ON P.GROUP_CODE = 'POSITION' AND P.CODE = U.POSITION_CODE
+          LEFT JOIN TB_ATTENDANCE A ON A.USER_ID = U.USER_ID AND A.WORK_DATE = #{workDate}
+         WHERE U.STATUS = 'ACTIVE'
+         ORDER BY D.SORT_ORDER NULLS LAST, P.SORT_ORDER DESC NULLS LAST, U.USER_NAME
+    </select>
+
+</mapper>

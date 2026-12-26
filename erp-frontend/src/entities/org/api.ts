@@ -22,6 +22,7 @@ export interface Employee {
   hireDate: string | null
   status: string
   roles: string | null
+  retireDate: string | null
 }
 
 export interface UserOption {
@@ -45,6 +46,7 @@ export interface EmployeeUpdate {
   phone: string
   hireDate: string | null
   status: string
+  retireDate: string | null
   admin: boolean
 }
 

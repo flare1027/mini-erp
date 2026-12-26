@@ -6,6 +6,7 @@ import { fmtDate } from '../../shared/lib/format'
 import { Modal } from '../../shared/ui/Modal'
 import { Pagination } from '../../shared/ui/Pagination'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
+import { DatePicker } from '../../shared/ui/DatePicker'
 
 const STATUS_NAMES: Record<string, string> = { ACTIVE: '재직', LOCKED: '잠금', RETIRED: '퇴사' }
 
@@ -113,6 +114,7 @@ function EmployeeEditModal({ employee, onClose }: { employee: Employee; onClose:
     phone: employee.phone ?? '',
     hireDate: employee.hireDate,
     status: employee.status,
+    retireDate: employee.retireDate,
     admin: Boolean(employee.roles?.includes('ADMIN')),
   })
   const isSelf = me?.userId === employee.userId
@@ -156,11 +158,7 @@ function EmployeeEditModal({ employee, onClose }: { employee: Employee; onClose:
           </label>
           <label>
             입사일
-            <input
-              type="date"
-              value={form.hireDate ?? ''}
-              onChange={(e) => setForm({ ...form, hireDate: e.target.value || null })}
-            />
+            <DatePicker value={form.hireDate ?? ''} onChange={(v) => setForm({ ...form, hireDate: v || null })} />
           </label>
         </div>
         <div className="form-row">
@@ -184,6 +182,16 @@ function EmployeeEditModal({ employee, onClose }: { employee: Employee; onClose:
             관리자 권한
           </label>
         </div>
+        {form.status === 'RETIRED' && (
+          <label>
+            퇴사일 <span className="muted small">(비우면 오늘로 기록)</span>
+            <DatePicker
+              value={form.retireDate ?? ''}
+              min={form.hireDate ?? undefined}
+              onChange={(v) => setForm({ ...form, retireDate: v || null })}
+            />
+          </label>
+        )}
         {isSelf && <p className="muted small">본인의 상태·관리자 권한은 바꿀 수 없습니다.</p>}
         {update.error && <p className="error">{update.error.message}</p>}
         <div className="form-actions">

@@ -10,6 +10,7 @@ import com.minierp.domain.mail.MailDtos.MailInsert;
 import com.minierp.domain.mail.MailDtos.MailListItem;
 import com.minierp.domain.mail.MailDtos.MailSearchCondition;
 import com.minierp.domain.mail.MailDtos.MailSendRequest;
+import com.minierp.domain.notification.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -20,9 +21,11 @@ import java.util.List;
 public class MailService {
 
     private final MailMapper mailMapper;
+    private final NotificationService notificationService;
 
-    public MailService(MailMapper mailMapper) {
+    public MailService(MailMapper mailMapper, NotificationService notificationService) {
         this.mailMapper = mailMapper;
+        this.notificationService = notificationService;
     }
 
     @Transactional
@@ -35,6 +38,8 @@ public class MailService {
         mailMapper.insertMail(mail);
         for (String receiverId : receivers) {
             mailMapper.insertRecipient(mail.getMailId(), receiverId);
+            notificationService.notify(receiverId, NotificationService.MAIL,
+                    sender.userName() + "님이 메일을 보냈습니다: " + req.subject(), "/mail/" + mail.getMailId());
         }
         return mail.getMailId();
     }

@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.notification.NotificationMapper">
+
+    <insert id="insert">
+        INSERT INTO TB_NOTIFICATION (USER_ID, NOTI_TYPE, MESSAGE, LINK)
+        VALUES (#{userId}, #{type}, #{message}, #{link})
+    </insert>
+
+    <select id="findRecent" resultType="com.minierp.domain.notification.NotificationDtos$NotificationItem">
+        SELECT NOTI_ID
+             , NOTI_TYPE
+             , MESSAGE
+             , LINK
+             , READ_YN
+             , CREATED_AT
+          FROM TB_NOTIFICATION
+         WHERE USER_ID = #{userId}
+         ORDER BY NOTI_ID DESC
+         FETCH FIRST #{limit} ROWS ONLY
+    </select>
+
+    <select id="countUnread" resultType="long">
+        SELECT COUNT(*) FROM TB_NOTIFICATION WHERE USER_ID = #{userId} AND READ_YN = 'N'
+    </select>
+
+    <update id="markRead">
+        UPDATE TB_NOTIFICATION SET READ_YN = 'Y' WHERE NOTI_ID = #{notiId} AND USER_ID = #{userId}
+    </update>
+
+    <update id="markAllRead">
+        UPDATE TB_NOTIFICATION SET READ_YN = 'Y' WHERE USER_ID = #{userId} AND READ_YN = 'N'
+    </update>
+
+</mapper>

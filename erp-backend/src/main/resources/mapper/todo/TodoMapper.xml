@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.todo.TodoMapper">
+
+    <!-- 안 끝난 일 먼저, 그 안에서는 마감일 가까운 순(마감일 없으면 뒤), 중요도 순 -->
+    <select id="findByUser" resultType="com.minierp.domain.todo.TodoDtos$TodoItem">
+        SELECT TODO_ID, TITLE, DUE_DATE, PRIORITY, DONE_YN, DONE_AT, CREATED_AT
+          FROM TB_TODO
+         WHERE USER_ID = #{userId}
+        <if test="filter == 'OPEN'">AND DONE_YN = 'N'</if>
+        <if test="filter == 'DONE'">AND DONE_YN = 'Y'</if>
+         ORDER BY DONE_YN
+                , DUE_DATE NULLS LAST
+                , DECODE(PRIORITY, 'HIGH', 1, 'NORMAL', 2, 3)
+                , TODO_ID DESC
+    </select>
+
+    <insert id="insert">
+        INSERT INTO TB_TODO (USER_ID, TITLE, DUE_DATE, PRIORITY)
+        VALUES (#{userId}, #{title}, #{dueDate}, #{priority})
+    </insert>
+
+    <update id="update">
+        UPDATE TB_TODO
+           SET TITLE = #{title}, DUE_DATE = #{dueDate}, PRIORITY = #{priority}
+         WHERE TODO_ID = #{todoId} AND USER_ID = #{userId}
+    </update>
+
+    <update id="toggle">
+        UPDATE TB_TODO
+           SET DONE_YN = CASE DONE_YN WHEN 'Y' THEN 'N' ELSE 'Y' END
+             , DONE_AT = CASE DONE_YN WHEN 'Y' THEN NULL ELSE SYSTIMESTAMP END
+         WHERE TODO_ID = #{todoId} AND USER_ID = #{userId}
+    </update>
+
+    <delete id="delete">
+        DELETE FROM TB_TODO WHERE TODO_ID = #{todoId} AND USER_ID = #{userId}
+    </delete>
+
+    <select id="countOpen" resultType="long">
+        SELECT COUNT(*) FROM TB_TODO WHERE USER_ID = #{userId} AND DONE_YN = 'N'
+    </select>
+
+</mapper>

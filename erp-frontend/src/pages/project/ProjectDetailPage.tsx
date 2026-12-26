@@ -14,6 +14,7 @@ import {
 import { fmtDate } from '../../shared/lib/format'
 import { StatusBadge } from '../../shared/ui/StatusBadge'
 import { ProjectFormModal } from './ProjectFormModal'
+import { DatePicker } from '../../shared/ui/DatePicker'
 
 const COLUMNS: { status: Task['status']; label: string }[] = [
   { status: 'TODO', label: '할 일' },
@@ -97,10 +98,10 @@ export function ProjectDetailPage() {
               </option>
             ))}
           </select>
-          <input
-            type="date"
+          <DatePicker
             value={task.dueDate ?? ''}
-            onChange={(e) => setTask({ ...task, dueDate: e.target.value || null })}
+            placeholder="마감일"
+            onChange={(v) => setTask({ ...task, dueDate: v || null })}
           />
           <button type="submit" disabled={addTask.isPending}>
             업무 추가

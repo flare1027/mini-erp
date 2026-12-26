@@ -5,8 +5,12 @@ import com.minierp.common.exception.ErrorCode;
 import com.minierp.config.security.LoginUser;
 import com.minierp.domain.approval.LeaveDtos.LeaveItem;
 import com.minierp.domain.approval.LeaveDtos.LeaveRequestCreate;
+import com.minierp.domain.approval.LeaveDtos.LeaveInsert;
+import com.minierp.domain.attachment.AttachmentService;
+import com.minierp.domain.notification.NotificationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.ArgumentCaptor;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -31,6 +35,12 @@ class LeaveServiceTest {
     @Mock
     LeaveMapper leaveMapper;
 
+    @Mock
+    NotificationService notificationService;
+
+    @Mock
+    AttachmentService attachmentService;
+
     @InjectMocks
     LeaveService leaveService;
 
@@ -49,9 +59,12 @@ class LeaveServiceTest {
         given(leaveMapper.sumDays(anyString(), anyInt(), anyString())).willReturn(BigDecimal.ZERO);
 
         leaveService.request(hong, new LeaveRequestCreate("ANNUAL",
-                LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28), "연말", null));
+                LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28), "연말", null, null));
 
-        verify(leaveMapper).insertLeave(eq("hong"), eq("ANNUAL"), any(), any(), eq(BigDecimal.valueOf(3)), eq("연말"), any());
+        ArgumentCaptor<LeaveInsert> captor = ArgumentCaptor.forClass(LeaveInsert.class);
+        verify(leaveMapper).insertLeave(captor.capture());
+        assertThat(captor.getValue().getDays()).isEqualByComparingTo(BigDecimal.valueOf(3));
+        assertThat(captor.getValue().getReason()).isEqualTo("연말");
     }
 
     @Test
@@ -61,10 +74,10 @@ class LeaveServiceTest {
         given(leaveMapper.sumDays("hong", 2026, "REQUESTED")).willReturn(BigDecimal.ZERO);
 
         assertThatThrownBy(() -> leaveService.request(hong, new LeaveRequestCreate("ANNUAL",
-                LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28), null, null)))
+                LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28), null, null, null)))
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_STATE);
-        verify(leaveMapper, never()).insertLeave(any(), any(), any(), any(), any(), any(), any());
+        verify(leaveMapper, never()).insertLeave(any());
     }
 
     @Test
@@ -72,11 +85,14 @@ class LeaveServiceTest {
         given(leaveMapper.existsOverlap(anyString(), any(), any())).willReturn(false);
 
         leaveService.request(hong, new LeaveRequestCreate("FAMILY",
-                LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28), "결혼", "청첩장 첨부"));
+                LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28), "결혼", "청첩장 첨부", List.of(10L)));
 
         verify(leaveMapper, never()).sumDays(any(), anyInt(), any());
-        verify(leaveMapper).insertLeave(eq("hong"), eq("FAMILY"), any(), any(), eq(BigDecimal.valueOf(3)),
-                eq("결혼"), eq("청첩장 첨부"));
+        ArgumentCaptor<LeaveInsert> captor = ArgumentCaptor.forClass(LeaveInsert.class);
+        verify(leaveMapper).insertLeave(captor.capture());
+        assertThat(captor.getValue().getLeaveType()).isEqualTo("FAMILY");
+        assertThat(captor.getValue().getRemark()).isEqualTo("청첩장 첨부");
+        verify(attachmentService).link(eq(hong), eq(AttachmentService.LEAVE), any(), eq(List.of(10L)));
     }
 
     @Test

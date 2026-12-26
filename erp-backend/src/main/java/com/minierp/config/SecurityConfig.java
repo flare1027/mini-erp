@@ -40,8 +40,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/health", "/api/auth/signup", "/api/auth/login").permitAll()
                         .requestMatchers("/api/admin/**", "/api/stats/**").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.GET, "/api/leave-requests/pending").hasRole("ADMIN")
-                        .requestMatchers(HttpMethod.POST, "/api/leave-requests/*/approve", "/api/leave-requests/*/reject").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.GET, "/api/leave-requests/pending", "/api/expenses/pending").hasRole("ADMIN")
+                        .requestMatchers(HttpMethod.POST, "/api/leave-requests/*/approve", "/api/leave-requests/*/reject",
+                                "/api/expenses/*/approve", "/api/expenses/*/reject").hasRole("ADMIN")
                         .anyRequest().authenticated())
                 .exceptionHandling(ex -> ex
                         .authenticationEntryPoint((req, res, e) -> writeError(res, ErrorCode.UNAUTHORIZED))

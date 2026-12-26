@@ -15,7 +15,7 @@ public final class OrgDtos {
 
     public record EmployeeListItem(String userId, String userName, String deptId, String deptName,
                                    String positionCode, String positionName, String email, String phone,
-                                   LocalDate hireDate, String status, String roles) {
+                                   LocalDate hireDate, String status, String roles, LocalDate retireDate) {
     }
 
     public record UserOption(String userId, String userName, String deptName, String positionName, String email) {
@@ -30,6 +30,7 @@ public final class OrgDtos {
             @Size(max = 20) String phone,
             LocalDate hireDate,
             @Pattern(regexp = "ACTIVE|LOCKED|RETIRED") String status,
+            LocalDate retireDate,
             boolean admin
     ) {
     }

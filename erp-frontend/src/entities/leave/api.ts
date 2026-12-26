@@ -39,6 +39,7 @@ export interface LeaveInput {
   endDate: string
   reason: string
   remark: string
+  attachmentIds?: number[]
 }
 
 export const leaveKeys = {

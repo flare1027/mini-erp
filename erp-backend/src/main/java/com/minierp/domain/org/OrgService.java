@@ -10,6 +10,8 @@ import com.minierp.domain.org.OrgDtos.EmployeeSearchCondition;
 import com.minierp.domain.org.OrgDtos.EmployeeUpdateRequest;
 import com.minierp.domain.org.OrgDtos.UserOption;
 import org.springframework.stereotype.Service;
+
+import java.time.LocalDate;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
@@ -53,8 +55,16 @@ public class OrgService {
         if (loginUserId.equals(userId) && (!req.admin() || !"ACTIVE".equals(req.status()))) {
             throw new BusinessException(ErrorCode.INVALID_STATE, "본인의 관리자 권한이나 재직 상태는 바꿀 수 없습니다.");
         }
+        String status = req.status() == null ? "ACTIVE" : req.status();
+        // 퇴사일은 퇴사 상태일 때만 의미가 있다. 날짜를 안 넣으면 오늘로 기록한다.
+        LocalDate retireDate = "RETIRED".equals(status)
+                ? (req.retireDate() == null ? LocalDate.now() : req.retireDate())
+                : null;
+        if (retireDate != null && req.hireDate() != null && retireDate.isBefore(req.hireDate())) {
+            throw new BusinessException(ErrorCode.INVALID_INPUT, "퇴사일이 입사일보다 빠릅니다.");
+        }
         orgMapper.updateEmployee(userId, blankToNull(req.deptId()), blankToNull(req.positionCode()),
-                blankToNull(req.phone()), req.hireDate(), req.status() == null ? "ACTIVE" : req.status());
+                blankToNull(req.phone()), req.hireDate(), status, retireDate);
         if (req.admin()) {
             orgMapper.addRole(userId, ADMIN);
         } else {

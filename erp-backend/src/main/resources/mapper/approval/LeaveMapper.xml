@@ -2,7 +2,7 @@
 <!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
 <mapper namespace="com.minierp.domain.approval.LeaveMapper">
 
-    <insert id="insertLeave">
+    <insert id="insertLeave" useGeneratedKeys="true" keyProperty="requestId" keyColumn="REQUEST_ID">
         INSERT INTO TB_LEAVE_REQUEST (USER_ID, LEAVE_TYPE, START_DATE, END_DATE, DAYS, REASON, REMARK)
         VALUES (#{userId}, #{leaveType}, #{startDate}, #{endDate}, #{days}, #{reason}, #{remark})
     </insert>

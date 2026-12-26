@@ -27,7 +27,8 @@ public interface OrgMapper {
 
     int updateEmployee(@Param("userId") String userId, @Param("deptId") String deptId,
                        @Param("positionCode") String positionCode, @Param("phone") String phone,
-                       @Param("hireDate") LocalDate hireDate, @Param("status") String status);
+                       @Param("hireDate") LocalDate hireDate, @Param("status") String status,
+                       @Param("retireDate") LocalDate retireDate);
 
     int addRole(@Param("userId") String userId, @Param("roleCode") String roleCode);
 

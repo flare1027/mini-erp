@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.expense.ExpenseMapper">
+
+    <insert id="insertRequest" useGeneratedKeys="true" keyProperty="requestId" keyColumn="REQUEST_ID">
+        INSERT INTO TB_EXPENSE_REQUEST (USER_ID, TITLE, EXPENSE_DATE, PAY_METHOD, TOTAL_AMOUNT, PURPOSE)
+        VALUES (#{userId}, #{title}, #{expenseDate}, #{payMethod}, #{totalAmount}, #{purpose})
+    </insert>
+
+    <insert id="insertItem">
+        INSERT INTO TB_EXPENSE_ITEM (REQUEST_ID, LINE_NO, CATEGORY, DESCRIPTION, AMOUNT)
+        VALUES (#{requestId}, #{lineNo}, #{category}, #{description}, #{amount})
+    </insert>
+
+    <select id="countValidCategories" resultType="int">
+        SELECT COUNT(*)
+          FROM TB_CODE
+         WHERE GROUP_CODE = 'EXPENSE_CATEGORY'
+           AND USE_YN = 'Y'
+           AND CODE IN
+        <foreach collection="categories" item="c" open="(" separator="," close=")">#{c}</foreach>
+    </select>
+
+    <sql id="listColumns">
+        SELECT E.REQUEST_ID
+             , E.USER_ID
+             , U.USER_NAME
+             , D.DEPT_NAME
+             , E.TITLE
+             , E.EXPENSE_DATE
+             , E.PAY_METHOD
+             , PM.CODE_NAME AS PAY_METHOD_NAME
+             , E.TOTAL_AMOUNT
+             , E.STATUS
+             , ST.CODE_NAME AS STATUS_NAME
+             , A.USER_NAME AS APPROVER_NAME
+             , E.PROCESSED_AT
+             , E.REJECT_REASON
+             , E.CREATED_AT
+    </sql>
+
+    <sql id="listFrom">
+          FROM TB_EXPENSE_REQUEST E
+          JOIN TB_USER U ON U.USER_ID = E.USER_ID
+          LEFT JOIN TB_DEPT D ON D.DEPT_ID = U.DEPT_ID
+          LEFT JOIN TB_USER A ON A.USER_ID = E.APPROVER_ID
+          LEFT JOIN TB_CODE PM ON PM.GROUP_CODE = 'PAY_METHOD' AND PM.CODE = E.PAY_METHOD
+          LEFT JOIN TB_CODE ST ON ST.GROUP_CODE = 'LEAVE_STATUS' AND ST.CODE = E.STATUS
+    </sql>
+
+    <sql id="listWhere">
+        <where>
+            <if test="userId != null">AND E.USER_ID = #{userId}</if>
+            <if test="status != null and status != ''">AND E.STATUS = #{status}</if>
+        </where>
+    </sql>
+
+    <select id="findRequests" resultType="com.minierp.domain.expense.ExpenseDtos$ExpenseListItem">
+        <include refid="listColumns"/>
+        <include refid="listFrom"/>
+        <include refid="listWhere"/>
+         ORDER BY E.REQUEST_ID DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countRequests" resultType="long">
+        SELECT COUNT(*)
+          FROM TB_EXPENSE_REQUEST E
+        <include refid="listWhere"/>
+    </select>
+
+    <select id="findHeader" resultType="com.minierp.domain.expense.ExpenseDtos$ExpenseHeader">
+        <include refid="listColumns"/>
+             , E.PURPOSE
+             , PS.CODE_NAME AS POSITION_NAME
+             , PD.DEPT_NAME AS PARENT_DEPT_NAME
+             , U.HIRE_DATE
+        <include refid="listFrom"/>
+          LEFT JOIN TB_DEPT PD ON PD.DEPT_ID = D.PARENT_ID
+          LEFT JOIN TB_CODE PS ON PS.GROUP_CODE = 'POSITION' AND PS.CODE = U.POSITION_CODE
+         WHERE E.REQUEST_ID = #{requestId}
+    </select>
+
+    <select id="findItems" resultType="com.minierp.domain.expense.ExpenseDtos$ExpenseLine">
+        SELECT I.LINE_NO
+             , I.CATEGORY
+             , C.CODE_NAME AS CATEGORY_NAME
+             , I.DESCRIPTION
+             , I.AMOUNT
+          FROM TB_EXPENSE_ITEM I
+          LEFT JOIN TB_CODE C ON C.GROUP_CODE = 'EXPENSE_CATEGORY' AND C.CODE = I.CATEGORY
+         WHERE I.REQUEST_ID = #{requestId}
+         ORDER BY I.LINE_NO
+    </select>
+
+    <update id="changeStatus">
+        UPDATE TB_EXPENSE_REQUEST
+           SET STATUS        = #{status}
+             , APPROVER_ID   = #{approverId}
+             , REJECT_REASON = #{rejectReason}
+             , PROCESSED_AT  = SYSTIMESTAMP
+         WHERE REQUEST_ID = #{requestId}
+           AND STATUS = 'REQUESTED'
+    </update>
+
+    <update id="cancel">
+        UPDATE TB_EXPENSE_REQUEST
+           SET STATUS       = 'CANCELED'
+             , PROCESSED_AT = SYSTIMESTAMP
+         WHERE REQUEST_ID = #{requestId}
+           AND USER_ID = #{userId}
+           AND STATUS = 'REQUESTED'
+    </update>
+
+</mapper>

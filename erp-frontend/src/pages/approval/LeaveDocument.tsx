@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react'
 import { fmtDate, fmtDateTime } from '../../shared/lib/format'
 import { countLeaveDays, isHalfDay } from './leaveRules'
+import { DatePicker } from '../../shared/ui/DatePicker'
 
 // 종이 휴가 신청서 양식을 그대로 옮긴 문서 화면. 작성(onChange 있음)과 조회에 같이 쓴다.
 
@@ -64,9 +66,11 @@ interface Props {
   onChange?: (values: LeaveValues) => void
   approval?: ApprovalInfo
   writtenDate: string
+  /** ※ 첨부 줄 아래에 들어갈 첨부파일 칸(작성: 업로드 박스, 조회: 파일 목록) */
+  attachments?: ReactNode
 }
 
-export function LeaveDocument({ applicant, values, onChange, approval, writtenDate }: Props) {
+export function LeaveDocument({ applicant, values, onChange, approval, writtenDate, attachments }: Props) {
   const editable = Boolean(onChange)
   const half = isHalfDay(values.leaveType)
   const [from, to] = HOURS[values.leaveType] ?? ['09:00', '18:00']
@@ -171,14 +175,11 @@ export function LeaveDocument({ applicant, values, onChange, approval, writtenDa
             <th rowSpan={2}>휴가 기간</th>
             <td colSpan={4} className="doc-period">
               {editable ? (
-                <input
-                  type="date"
+                <DatePicker
                   value={values.startDate}
-                  onChange={(e) => {
-                    const startDate = e.target.value
-                    set({ startDate, endDate: values.endDate < startDate ? startDate : values.endDate })
-                  }}
                   required
+                  aria-label="휴가 시작일"
+                  onChange={(startDate) => set({ startDate, endDate: values.endDate < startDate ? startDate : values.endDate })}
                 />
               ) : (
                 <DateParts value={values.startDate} />
@@ -196,12 +197,12 @@ export function LeaveDocument({ applicant, values, onChange, approval, writtenDa
               {half ? (
                 <DateParts value={values.startDate} />
               ) : editable ? (
-                <input
-                  type="date"
+                <DatePicker
                   value={values.endDate}
                   min={values.startDate}
-                  onChange={(e) => set({ endDate: e.target.value })}
                   required
+                  aria-label="휴가 종료일"
+                  onChange={(endDate) => set({ endDate })}
                 />
               ) : (
                 <DateParts value={values.endDate} />
@@ -251,7 +252,10 @@ export function LeaveDocument({ applicant, values, onChange, approval, writtenDa
 
       <p className="doc-pledge">상기와 같이 휴가를 신청하오니 검토 후 승인하여 주시기 바랍니다.</p>
       <div className="doc-foot">
-        <span className="small">※ 첨부: 휴가 증빙 제출서류(경조·병가 등 해당 시)</span>
+        <div className="doc-attach">
+          <span className="small">※ 첨부: 휴가 증빙 제출서류(경조·병가 등 해당 시)</span>
+          {attachments}
+        </div>
         <div className="doc-sign-line">
           <DateParts value={writtenDate.slice(0, 10)} />
           <span>

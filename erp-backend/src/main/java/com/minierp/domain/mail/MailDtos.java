@@ -14,7 +14,7 @@ public final class MailDtos {
 
     /** 받은편지함/보낸편지함 공용. 받은편지함은 readAt, 보낸편지함은 receivers를 쓴다. */
     public record MailListItem(Long mailId, String subject, String senderId, String senderName,
-                               String receivers, LocalDateTime sentAt, LocalDateTime readAt) {
+                               String receivers, LocalDateTime sentAt, LocalDateTime readAt, String preview) {
     }
 
     public record MailDetail(Long mailId, String subject, String content, String senderId, String senderName,
