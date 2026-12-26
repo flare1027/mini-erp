@@ -8,6 +8,11 @@
     </insert>
 
     <!-- 반려·취소된 건은 겹쳐도 된다. -->
+    <!-- 아직 없는 휴가 행은 잠글 수 없으므로 신청자 행을 잠가 동시 신청을 순서대로 처리한다 -->
+    <select id="lockUser" resultType="string">
+        SELECT USER_ID FROM TB_USER WHERE USER_ID = #{userId} FOR UPDATE
+    </select>
+
     <select id="existsOverlap" resultType="boolean">
         SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
           FROM TB_LEAVE_REQUEST

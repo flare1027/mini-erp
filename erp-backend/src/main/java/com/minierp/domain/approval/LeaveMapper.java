@@ -13,6 +13,9 @@ public interface LeaveMapper {
 
     int insertLeave(LeaveDtos.LeaveInsert insert);
 
+    /** 같은 사람의 휴가 신청을 한 줄로 세운다(겹침·잔여 연차 검사와 저장 사이에 다른 신청이 끼어들지 못하게). */
+    String lockUser(@Param("userId") String userId);
+
     boolean existsOverlap(@Param("userId") String userId, @Param("startDate") LocalDate startDate,
                           @Param("endDate") LocalDate endDate);
 

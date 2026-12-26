@@ -11,6 +11,7 @@ import com.minierp.domain.notification.NotificationService;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.InjectMocks;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
@@ -26,6 +27,7 @@ import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 
@@ -51,6 +53,20 @@ class LeaveServiceTest {
     void 주말은_휴가일수에서_빠진다() {
         // 2026-12-24(목) ~ 2026-12-28(월) → 목·금·월 = 3일
         assertThat(LeaveService.countWeekdays(LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 28))).isEqualTo(3);
+    }
+
+    @Test
+    void 신청자_행을_잠근_뒤_겹침을_검사해_동시_중복_신청을_막는다() {
+        given(leaveMapper.existsOverlap(anyString(), any(), any())).willReturn(true);
+
+        assertThatThrownBy(() -> leaveService.request(hong, new LeaveRequestCreate("ANNUAL",
+                LocalDate.of(2026, 12, 24), LocalDate.of(2026, 12, 24), "연말", null, null)))
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.DUPLICATED);
+        InOrder order = inOrder(leaveMapper);
+        order.verify(leaveMapper).lockUser("hong");
+        order.verify(leaveMapper).existsOverlap(eq("hong"), any(), any());
+        verify(leaveMapper, never()).insertLeave(any());
     }
 
     @Test

@@ -49,6 +49,7 @@ public class LeaveService {
         if (days.signum() == 0) {
             throw new BusinessException(ErrorCode.INVALID_INPUT, "주말만 포함된 기간은 신청할 수 없습니다.");
         }
+        leaveMapper.lockUser(user.userId());
         if (leaveMapper.existsOverlap(user.userId(), req.startDate(), req.endDate())) {
             throw new BusinessException(ErrorCode.DUPLICATED, "기간이 겹치는 휴가 신청이 있습니다.");
         }
