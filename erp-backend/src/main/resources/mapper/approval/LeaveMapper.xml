@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.approval.LeaveMapper">
+
+    <insert id="insertLeave">
+        INSERT INTO TB_LEAVE_REQUEST (USER_ID, LEAVE_TYPE, START_DATE, END_DATE, DAYS, REASON)
+        VALUES (#{userId}, #{leaveType}, #{startDate}, #{endDate}, #{days}, #{reason})
+    </insert>
+
+    <!-- 반려·취소된 건은 겹쳐도 된다. -->
+    <select id="existsOverlap" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+          FROM TB_LEAVE_REQUEST
+         WHERE USER_ID = #{userId}
+           AND STATUS IN ('REQUESTED', 'APPROVED')
+           AND START_DATE &lt;= #{endDate}
+           AND END_DATE   &gt;= #{startDate}
+    </select>
+
+    <sql id="leaveColumns">
+        SELECT L.REQUEST_ID
+             , L.USER_ID
+             , U.USER_NAME
+             , D.DEPT_NAME
+             , L.LEAVE_TYPE
+             , LT.CODE_NAME AS LEAVE_TYPE_NAME
+             , L.START_DATE
+             , L.END_DATE
+             , L.DAYS
+             , L.REASON
+             , L.STATUS
+             , LS.CODE_NAME AS STATUS_NAME
+             , L.APPROVER_ID
+             , A.USER_NAME AS APPROVER_NAME
+             , L.PROCESSED_AT
+             , L.REJECT_REASON
+             , L.CREATED_AT
+          FROM TB_LEAVE_REQUEST L
+          JOIN TB_USER U ON U.USER_ID = L.USER_ID
+          LEFT JOIN TB_DEPT D ON D.DEPT_ID = U.DEPT_ID
+          LEFT JOIN TB_USER A ON A.USER_ID = L.APPROVER_ID
+          LEFT JOIN TB_CODE LT ON LT.GROUP_CODE = 'LEAVE_TYPE' AND LT.CODE = L.LEAVE_TYPE
+          LEFT JOIN TB_CODE LS ON LS.GROUP_CODE = 'LEAVE_STATUS' AND LS.CODE = L.STATUS
+    </sql>
+
+    <sql id="leaveWhere">
+        <where>
+            <if test="userId != null">AND L.USER_ID = #{userId}</if>
+            <if test="status != null and status != ''">AND L.STATUS = #{status}</if>
+        </where>
+    </sql>
+
+    <select id="findLeaves" resultType="com.minierp.domain.approval.LeaveDtos$LeaveItem">
+        <include refid="leaveColumns"/>
+        <include refid="leaveWhere"/>
+         ORDER BY L.REQUEST_ID DESC
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countLeaves" resultType="long">
+        SELECT COUNT(*)
+          FROM TB_LEAVE_REQUEST L
+        <include refid="leaveWhere"/>
+    </select>
+
+    <select id="findLeave" resultType="com.minierp.domain.approval.LeaveDtos$LeaveItem">
+        <include refid="leaveColumns"/>
+         WHERE L.REQUEST_ID = #{requestId}
+    </select>
+
+    <update id="changeStatus">
+        UPDATE TB_LEAVE_REQUEST
+           SET STATUS        = #{status}
+             , APPROVER_ID   = #{approverId}
+             , REJECT_REASON = #{rejectReason}
+             , PROCESSED_AT  = SYSTIMESTAMP
+         WHERE REQUEST_ID = #{requestId}
+           AND STATUS = 'REQUESTED'
+    </update>
+
+    <update id="cancel">
+        UPDATE TB_LEAVE_REQUEST
+           SET STATUS       = 'CANCELED'
+             , PROCESSED_AT = SYSTIMESTAMP
+         WHERE REQUEST_ID = #{requestId}
+           AND USER_ID = #{userId}
+           AND STATUS = 'REQUESTED'
+    </update>
+
+    <!-- 연차 차감 대상만 합산한다(병가 제외). -->
+    <select id="sumDays" resultType="java.math.BigDecimal">
+        SELECT NVL(SUM(DAYS), 0)
+          FROM TB_LEAVE_REQUEST
+         WHERE USER_ID = #{userId}
+           AND STATUS = #{status}
+           AND LEAVE_TYPE IN ('ANNUAL', 'HALF_AM', 'HALF_PM')
+           AND START_DATE &gt;= TO_DATE(#{year} || '0101', 'YYYYMMDD')
+           AND START_DATE &lt;  ADD_MONTHS(TO_DATE(#{year} || '0101', 'YYYYMMDD'), 12)
+    </select>
+
+</mapper>

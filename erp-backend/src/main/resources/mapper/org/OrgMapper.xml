@@ -1,0 +1,116 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.minierp.domain.org.OrgMapper">
+
+    <!-- 계층 쿼리로 조직도 순서(부모 → 자식, 형제는 SORT_ORDER)를 만들고, 부서별 재직 인원을 붙인다. -->
+    <select id="findDeptTree" resultType="com.minierp.domain.org.OrgDtos$DeptItem">
+        SELECT D.DEPT_ID
+             , D.PARENT_ID
+             , D.DEPT_NAME
+             , LEVEL - 1 AS DEPTH
+             , (SELECT COUNT(*) FROM TB_USER U
+                 WHERE U.DEPT_ID = D.DEPT_ID AND U.STATUS = 'ACTIVE') AS MEMBER_COUNT
+          FROM TB_DEPT D
+         WHERE D.USE_YN = 'Y'
+         START WITH D.PARENT_ID IS NULL
+       CONNECT BY PRIOR D.DEPT_ID = D.PARENT_ID
+         ORDER SIBLINGS BY D.SORT_ORDER
+    </select>
+
+    <select id="existsDept" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+          FROM TB_DEPT
+         WHERE DEPT_ID = #{deptId}
+    </select>
+
+    <sql id="employeeWhere">
+        <where>
+            <if test="keyword != null and keyword != ''">
+                AND (U.USER_NAME LIKE '%' || #{keyword} || '%' OR U.USER_ID LIKE '%' || #{keyword} || '%')
+            </if>
+            <!-- 상위 부서를 고르면 하위 부서 사원까지 함께 조회한다. -->
+            <if test="deptId != null and deptId != ''">
+                AND U.DEPT_ID IN (SELECT DEPT_ID FROM TB_DEPT
+                                   START WITH DEPT_ID = #{deptId}
+                                 CONNECT BY PRIOR DEPT_ID = PARENT_ID)
+            </if>
+        </where>
+    </sql>
+
+    <select id="findEmployees" resultType="com.minierp.domain.org.OrgDtos$EmployeeListItem">
+        SELECT U.USER_ID
+             , U.USER_NAME
+             , U.DEPT_ID
+             , D.DEPT_NAME
+             , U.POSITION_CODE
+             , P.CODE_NAME AS POSITION_NAME
+             , U.EMAIL
+             , U.PHONE
+             , U.HIRE_DATE
+             , U.STATUS
+             , (SELECT LISTAGG(UR.ROLE_CODE, ',') WITHIN GROUP (ORDER BY UR.ROLE_CODE)
+                  FROM TB_USER_ROLE UR WHERE UR.USER_ID = U.USER_ID) AS ROLES
+          FROM TB_USER U
+          LEFT JOIN TB_DEPT D ON D.DEPT_ID = U.DEPT_ID
+          LEFT JOIN TB_CODE P ON P.GROUP_CODE = 'POSITION' AND P.CODE = U.POSITION_CODE
+        <include refid="employeeWhere"/>
+         ORDER BY D.SORT_ORDER NULLS LAST, P.SORT_ORDER DESC NULLS LAST, U.USER_NAME
+        OFFSET #{offset} ROWS FETCH NEXT #{size} ROWS ONLY
+    </select>
+
+    <select id="countEmployees" resultType="long">
+        SELECT COUNT(*)
+          FROM TB_USER U
+        <include refid="employeeWhere"/>
+    </select>
+
+    <select id="findActiveUserOptions" resultType="com.minierp.domain.org.OrgDtos$UserOption">
+        SELECT U.USER_ID
+             , U.USER_NAME
+             , D.DEPT_NAME
+             , P.CODE_NAME AS POSITION_NAME
+          FROM TB_USER U
+          LEFT JOIN TB_DEPT D ON D.DEPT_ID = U.DEPT_ID
+          LEFT JOIN TB_CODE P ON P.GROUP_CODE = 'POSITION' AND P.CODE = U.POSITION_CODE
+         WHERE U.STATUS = 'ACTIVE'
+         ORDER BY U.USER_NAME
+    </select>
+
+    <select id="existsUser" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+          FROM TB_USER
+         WHERE USER_ID = #{userId}
+    </select>
+
+    <update id="updateEmployee">
+        UPDATE TB_USER
+           SET DEPT_ID       = #{deptId}
+             , POSITION_CODE = #{positionCode}
+             , PHONE         = #{phone}
+             , HIRE_DATE     = #{hireDate}
+             , STATUS        = #{status}
+             , UPDATED_AT    = SYSTIMESTAMP
+         WHERE USER_ID = #{userId}
+    </update>
+
+    <!-- 이미 있으면 아무것도 하지 않는다. -->
+    <insert id="addRole">
+        INSERT INTO TB_USER_ROLE (USER_ID, ROLE_CODE)
+        SELECT #{userId}, #{roleCode} FROM DUAL
+         WHERE NOT EXISTS (SELECT 1 FROM TB_USER_ROLE WHERE USER_ID = #{userId} AND ROLE_CODE = #{roleCode})
+    </insert>
+
+    <delete id="removeRole">
+        DELETE FROM TB_USER_ROLE
+         WHERE USER_ID = #{userId}
+           AND ROLE_CODE = #{roleCode}
+    </delete>
+
+    <select id="hasRole" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+          FROM TB_USER_ROLE
+         WHERE USER_ID = #{userId}
+           AND ROLE_CODE = #{roleCode}
+    </select>
+
+</mapper>
