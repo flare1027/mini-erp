@@ -30,9 +30,19 @@
              , PASSWORD
              , USER_NAME
              , STATUS
+             , LOGIN_FAIL_COUNT
+             , LOCKED_UNTIL
           FROM TB_USER
          WHERE USER_ID = #{userId}
     </select>
+
+    <!-- 실패 횟수가 한도에 닿으면 잠그고 횟수는 0으로 되돌린다. SET 식은 모두 갱신 전 값으로 계산된다. -->
+    <update id="recordLoginFailure">
+        UPDATE TB_USER
+           SET LOGIN_FAIL_COUNT = CASE WHEN LOGIN_FAIL_COUNT + 1 &gt;= #{maxFails} THEN 0 ELSE LOGIN_FAIL_COUNT + 1 END
+             , LOCKED_UNTIL     = CASE WHEN LOGIN_FAIL_COUNT + 1 &gt;= #{maxFails} THEN #{lockUntil} ELSE LOCKED_UNTIL END
+         WHERE USER_ID = #{userId}
+    </update>
 
     <select id="findRoles" resultType="string">
         SELECT ROLE_CODE
@@ -43,7 +53,9 @@
 
     <update id="updateLastLogin">
         UPDATE TB_USER
-           SET LAST_LOGIN_AT = SYSTIMESTAMP
+           SET LAST_LOGIN_AT    = SYSTIMESTAMP
+             , LOGIN_FAIL_COUNT = 0
+             , LOCKED_UNTIL     = NULL
          WHERE USER_ID = #{userId}
     </update>
 

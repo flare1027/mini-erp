@@ -85,6 +85,19 @@ cd erp-frontend && npx oxlint <변경한 파일 …>
 
 ---
 
+## 보안 점검 (모든 작업에 적용)
+
+1. 권한 확인은 서버에서(URL은 `SecurityConfig`, 데이터 단위는 서비스·SQL). 화면에서 버튼만 숨기지 않는다.
+2. IDOR: id로 접근하는 API는 소유자·관리자 확인 필수. 가능하면 `WHERE ... AND USER_ID = #{userId}`처럼 SQL에 넣는다.
+   새 API는 테스트 계정 2개(예: `park` ↔ `admin`)로 남의 데이터 접근이 막히는지 확인한다.
+3. 비밀 키는 `.env`에만. `VITE_*` 등 프론트 번들 값과 Git 기록에 넣지 않는다.
+4. (Supabase 미사용) 외부 BaaS를 도입하면 RLS부터 확인한다.
+5. 비밀번호는 BCrypt 유지, 로그인 시도 제한을 고려한다.
+
+보안 점검 요청 시: 코드 수정 없이 위험도·파일/줄·악용 방법·수정안 표로 보고, 미확인은 "확인 필요", 비밀 값 출력 금지.
+
+---
+
 ## MUST NOT
 
 - `.env`, 실제 비밀번호, JWT 키를 커밋하거나 출력하지 않는다(`.env.example`에는 placeholder만).

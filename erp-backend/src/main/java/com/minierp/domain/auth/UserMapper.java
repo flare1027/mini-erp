@@ -5,6 +5,8 @@ import com.minierp.domain.auth.dto.MeResponse;
 import org.apache.ibatis.annotations.Mapper;
 import org.apache.ibatis.annotations.Param;
 
+import java.time.LocalDateTime;
+
 import java.util.List;
 
 @Mapper
@@ -28,4 +30,7 @@ public interface UserMapper {
     int updateLastLogin(@Param("userId") String userId);
 
     MeResponse findMe(@Param("userId") String userId);
+
+    int recordLoginFailure(@Param("userId") String userId, @Param("maxFails") int maxFails,
+                           @Param("lockUntil") LocalDateTime lockUntil);
 }
