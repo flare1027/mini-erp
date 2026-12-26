@@ -1,6 +1,6 @@
 # Mini Groupware (Mini ERP)
 
-사내 그룹웨어의 핵심 업무 흐름(**전자결재 · 일정 · 사내메일 · 게시판 · 프로젝트 · 조직도 · 통계**)을
+사내 그룹웨어의 핵심 업무 흐름(**전자결재 · 근태 · 일정 · 회의실 · 사내메일 · 쪽지 · 게시판 · 프로젝트 · 조직도 · 통계**)을
 Spring Boot + MyBatis + Oracle + React로 구현한 개인 프로젝트.
 SQL을 직접 작성(MyBatis)하고 권한·상태 전이·데이터 정합성을 서버에서 지키는 데 초점을 뒀다.
 
@@ -14,15 +14,21 @@ SQL을 직접 작성(MyBatis)하고 권한·상태 전이·데이터 정합성�
 |---|---|---|
 | 로그인/회원가입 | JWT 로그인, BCrypt 비밀번호 저장 | Stateless 인증, 첫 가입자에게 관리자 권한 부여, 잠긴/퇴사 계정 로그인 차단 |
 | 권한별 메뉴 | 로그인 사용자의 역할에 맞는 메뉴 트리 | `TB_ROLE_MENU` 기반, 사이드바를 API 응답으로 그림 |
-| 대시보드 | 잔여 연차, 결재 대기, 안 읽은 메일, 오늘 일정, 최근 공지 | 여러 도메인 서비스를 조합한 요약 API |
-| 전자결재 | 휴가 신청(연차·반차·병가) → 관리자 승인/반려, 신청 취소 | 주말 제외 일수 계산, 기간 중복 차단, 잔여 연차 검증, **조건부 UPDATE로 중복 결재 방지**, 본인 결재 금지 |
+| 대시보드 | 출퇴근 버튼, 잔여 연차, 결재 대기, 안 읽은 메일·쪽지, 할 일, 오늘 일정, 회의실 예약, 최근 공지 | 여러 도메인 서비스를 조합한 요약 API |
+| 전자결재 · 휴가 | 종이 양식 그대로의 휴가 신청서(연차·반차·경조·공가·병가·기타), 증빙 파일 첨부 → 관리자 승인/반려 | 주말 제외 일수 계산, 기간 중복 차단, 연차·반차만 잔여 연차 차감, **조건부 UPDATE로 중복 결재 방지**, 본인 결재 금지 |
+| 전자결재 · 지출결의서 | 품목별 지출 내역, 합계 한글 금액 표기, 영수증 첨부, 승인/반려 | 합계는 서버에서 다시 계산, 항목 코드 검증, 미래 지출일 차단, 결과를 신청자에게 알림 |
+| 첨부파일 | 끌어다 놓기 업로드, 내려받기 | 확장자 허용 목록, UUID 파일명으로 저장(경로 조작 방지), 본인이 올린 미연결 파일만 문서에 연결, 작성자·관리자만 열람 |
+| 근태 | 출근·퇴근 기록, 월별 근무일·지각·근무시간, 관리자 팀 현황 | (사용자, 날짜) PK로 하루 한 번만 출근, 09:00 이후 출근은 지각, `Clock` 주입으로 시간 로직 테스트 |
+| 회의실 예약 | 회의실별 타임라인, 빈 칸 클릭 예약, 내 예약 취소 | 회의실 행을 `SELECT ... FOR UPDATE`로 잠근 뒤 시간 겹침 검사(동시 예약 방지), 30분 단위·최대 4시간 |
 | 일정 | 월간 달력, 개인/회사 일정 등록·수정·삭제 | 기간 겹침 조회(`START < 월말 AND END >= 월초`), 회사 일정은 관리자만 |
-| 사내 메일 | 다중 수신, 받은/보낸 메일함, 읽음 표시, 답장 | 수신자 테이블 분리, 각자 편지함에서만 삭제(soft delete), 안 읽은 메일 수 |
+| 사내 메일 | 목록·읽기 창 2단 메일함(미리보기), 이름 한 글자 자동완성, 다중 수신, 답장 | 수신자 테이블 분리, 각자 편지함에서만 삭제(soft delete), CLOB 앞부분만 잘라 미리보기 |
+| 쪽지 · 알림 | 짧은 쪽지, 결재 결과·새 메일·쪽지 알림 벨 | 30초 폴링(추가 라이브러리 없음), 읽음 처리, 보낸/받은 쪽 각자 삭제 |
+| 할 일 · 마이페이지 | 기한별 할 일 묶음(지남/오늘/이번 주/나중에), 프로필·비밀번호 변경, 나의 활동 요약 | 모든 수정을 본인 USER_ID 조건으로 제한, 현재 비밀번호 BCrypt 검증 |
 | 게시판 | 공지사항/자유게시판, 상단 고정, 조회수, 검색 | 공지는 관리자만 작성, 작성자·관리자만 수정/삭제, CLOB 본문 |
 | 프로젝트 | 프로젝트 목록(진척도), 업무 칸반(할 일/진행/완료) | 집계 서브쿼리로 진척도 계산, 담당자·매니저만 상태 변경 |
 | 조직도 | 부서 트리 + 구성원 카드 | Oracle `CONNECT BY` 계층 쿼리, 상위 부서 선택 시 하위 부서 인원 포함 |
-| 사원 관리 | 부서·직급·연락처·입사일·재직상태·관리자 권한 수정 | 관리자 전용, 본인 권한 해제/잠금 방지 |
-| 통계 | 월별 휴가 사용일수, 부서·직급별 인원, 결재/프로젝트/업무 상태 | 월 목록을 `CONNECT BY LEVEL`로 생성해 빈 달도 0으로 표시, 차트 라이브러리 없이 CSS로 표현 |
+| 사원 관리 | 부서·직급·연락처·입사일·재직상태·퇴사일·관리자 권한 수정 | 관리자 전용, 본인 권한 해제/잠금 방지, 퇴사일은 입사일 이후만 |
+| 통계 | 기간 선택(달력), 월별 휴가, 부서·직급별 인원, **연도별 입사율·퇴사율**, 근태 요약, 결재/프로젝트/업무 상태 | 월·연도 목록을 `CONNECT BY LEVEL`로 생성해 빈 구간도 0으로 표시, 비율 = 인원 ÷ 평균 재직 인원, 차트 라이브러리 없이 CSS로 표현 |
 
 ### 화면
 
@@ -38,12 +44,32 @@ SQL을 직접 작성(MyBatis)하고 권한·상태 전이·데이터 정합성�
 |---|---|
 | ![메일](docs/screenshots/04-mail.png) | ![통계](docs/screenshots/07-stats.png) |
 
+| 출퇴근 | 연도별 입사율 · 퇴사율 |
+|---|---|
+| ![출퇴근](docs/screenshots/08-attendance.png) | ![입사·퇴사율](docs/screenshots/15-stats-hr.png) |
+
+| 지출결의서 | 휴가 신청서 첨부파일 |
+|---|---|
+| ![지출결의서](docs/screenshots/09-expense.png) | ![첨부](docs/screenshots/14-leave-attachment.png) |
+
+| 회의실 예약 | 할 일 |
+|---|---|
+| ![회의실](docs/screenshots/10-rooms.png) | ![할 일](docs/screenshots/11-todos.png) |
+
+| 쪽지함 | 마이페이지 |
+|---|---|
+| ![쪽지](docs/screenshots/12-notes.png) | ![마이페이지](docs/screenshots/13-mypage.png) |
+
 ---
 
 ## 설계에서 신경 쓴 부분
 
 - **결재 상태 전이의 동시성**: 승인/반려는 `UPDATE ... WHERE REQUEST_ID = ? AND STATUS = 'REQUESTED'`로 처리하고,
   영향받은 행이 0이면 `C006 INVALID_STATE`를 돌려준다. 두 관리자가 동시에 눌러도 한 번만 처리된다.
+- **회의실 동시 예약**: 겹침 검사 후 INSERT 사이에 다른 요청이 끼어들 수 있으므로, 회의실 행을 `FOR UPDATE`로 먼저 잠가
+  같은 회의실 예약을 줄 세운다.
+- **첨부파일은 2단계**: 업로드 직후에는 문서에 연결되지 않은 임시 상태로 두고, 결재 문서를 저장하는 트랜잭션에서
+  `UPDATE ... WHERE UPLOADER_ID = 나 AND REF_ID IS NULL`로 연결한다. 남의 파일이나 이미 쓰인 파일 id를 보내면 갱신 건수가 달라 거절된다.
 - **권한은 서버에서**: URL 단위(`/api/admin/**`, `/api/stats/**`, 결재 API)는 Spring Security에서,
   "작성자만 수정" 같은 데이터 단위 권한은 서비스에서 검사한다. 화면에서 버튼을 숨기는 건 편의일 뿐이다.
 - **공통 응답 규약**: 모든 API는 `{ success, data, error: { code, message } }` 형식. 프론트는 `client.ts` 한 곳에서만 envelope를 해체하고,
@@ -81,6 +107,7 @@ scripts/         검증·데모 데이터 스크립트
 |---|---|
 | 공통 | `TB_CODE_GROUP`, `TB_CODE`, `TB_USER`, `TB_ROLE`, `TB_USER_ROLE`, `TB_MENU`, `TB_ROLE_MENU` |
 | 그룹웨어 | `TB_DEPT`, `TB_LEAVE_REQUEST`, `TB_SCHEDULE`, `TB_MAIL`, `TB_MAIL_RECIPIENT`, `TB_POST`, `TB_PROJECT`, `TB_TASK` |
+| 그룹웨어 확장 | `TB_ATTENDANCE`, `TB_EXPENSE_REQUEST`, `TB_EXPENSE_ITEM`, `TB_ROOM`, `TB_ROOM_RESERVATION`, `TB_TODO`, `TB_NOTE`, `TB_NOTIFICATION`, `TB_ATTACHMENT` |
 
 ---
 
@@ -148,6 +175,14 @@ DB가 비어 있는 상태에서 백엔드를 띄운 뒤 실행한다. API를 �
 ```bash
 python scripts/seed_demo.py                       # 기본 데모 비밀번호: demo1234!
 DEMO_PASSWORD=원하는비밀번호 python scripts/seed_demo.py
+python scripts/seed_groupware_plus.py             # 지출결의서·회의실·할 일·쪽지, 과거 입사·퇴사 인원
+```
+
+근태 이력(최근 60일)은 과거 날짜라 API로 넣을 수 없어 SQL로 넣는다. 여러 번 실행해도 중복되지 않는다.
+
+```bash
+docker cp scripts/demo_attendance.sql mini-erp-oracle:/tmp/
+docker exec -it mini-erp-oracle sqlplus <DB_USERNAME>/<DB_PASSWORD>@localhost:1521/XEPDB1 @/tmp/demo_attendance.sql
 ```
 
 | 아이디 | 이름 | 역할 |
@@ -163,7 +198,7 @@ DEMO_PASSWORD=원하는비밀번호 python scripts/seed_demo.py
 ## 검증
 
 ```bash
-cd erp-backend && ./gradlew test         # 단위 테스트 (인증, 휴가 결재 규칙, 예외 처리)
+cd erp-backend && ./gradlew test         # 단위 테스트 (인증, 휴가·지출 결재 규칙, 근태, 회의실 예약, 첨부파일, 통계 비율, 예외 처리)
 cd erp-frontend && npm run lint && npm run build
 ```
 
@@ -171,9 +206,9 @@ cd erp-frontend && npm run lint && npm run build
 
 ## 다음 단계 (백로그)
 
-- 다단계 결재선(팀장 → 본부장), 결재 알림
-- 근태(출퇴근), 회의실 예약, 공휴일 반영한 휴가 일수 계산
-- 게시판 댓글·첨부파일, 메일 첨부파일
+- 다단계 결재선(팀장 → 본부장), 실시간 알림(WebSocket)
+- 공휴일 반영한 휴가 일수 계산, 근태 정정 요청
+- 게시판 댓글, 메일 첨부파일, 연결되지 않은 임시 첨부 정리 배치
 - 통계 쿼리 실행계획 분석과 인덱스 튜닝 기록(`docs/tuning/`)
 
 ---
