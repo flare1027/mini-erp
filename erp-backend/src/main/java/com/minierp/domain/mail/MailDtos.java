@@ -14,7 +14,8 @@ public final class MailDtos {
 
     /** 받은편지함/보낸편지함 공용. 받은편지함은 readAt, 보낸편지함은 receivers를 쓴다. */
     public record MailListItem(Long mailId, String subject, String senderId, String senderName,
-                               String receivers, LocalDateTime sentAt, LocalDateTime readAt, String preview) {
+                               String receivers, LocalDateTime sentAt, LocalDateTime readAt, String preview,
+                               int attachmentCount) {
     }
 
     public record MailDetail(Long mailId, String subject, String content, String senderId, String senderName,
@@ -24,7 +25,8 @@ public final class MailDtos {
     public record MailSendRequest(
             @NotEmpty @Size(max = 20) List<@NotBlank String> receiverIds,
             @NotBlank @Size(max = 200) String subject,
-            @NotBlank @Size(max = 20000) String content
+            @NotBlank @Size(max = 20000) String content,
+            @Size(max = 5) List<Long> attachmentIds
     ) {
     }
 

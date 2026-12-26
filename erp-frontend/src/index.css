@@ -588,3 +588,13 @@ button.doc-check:hover { background: #eef3f7; }
   .mailbox-reader:not(.has-selection) { display: none; }
   .mail-back { visibility: visible; }
 }
+
+/* ===== 메일 첨부 ===== */
+.mail-attach { display: flex; flex-direction: column; gap: 6px; }
+.mail-attach-label { font-size: 14px; }
+.mail-reader-attach { padding-top: 14px; border-top: 1px solid var(--line); }
+.mail-reader-attach .attach-empty { display: none; }
+.mail-reader-attach:has(.attach-empty) { display: none; }
+.mail-item-subject { display: flex; align-items: center; gap: 4px; }
+.mail-item-subject-text { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.mail-item-clip { flex: none; display: inline-flex; color: var(--muted); }

@@ -10,6 +10,7 @@ import com.minierp.domain.mail.MailDtos.MailInsert;
 import com.minierp.domain.mail.MailDtos.MailListItem;
 import com.minierp.domain.mail.MailDtos.MailSearchCondition;
 import com.minierp.domain.mail.MailDtos.MailSendRequest;
+import com.minierp.domain.attachment.AttachmentService;
 import com.minierp.domain.notification.NotificationService;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -23,9 +24,13 @@ public class MailService {
     private final MailMapper mailMapper;
     private final NotificationService notificationService;
 
-    public MailService(MailMapper mailMapper, NotificationService notificationService) {
+    private final AttachmentService attachmentService;
+
+    public MailService(MailMapper mailMapper, NotificationService notificationService,
+                       AttachmentService attachmentService) {
         this.mailMapper = mailMapper;
         this.notificationService = notificationService;
+        this.attachmentService = attachmentService;
     }
 
     @Transactional
@@ -36,6 +41,7 @@ public class MailService {
         }
         MailInsert mail = new MailInsert(sender.userId(), req.subject(), req.content());
         mailMapper.insertMail(mail);
+        attachmentService.link(sender, AttachmentService.MAIL, mail.getMailId(), req.attachmentIds());
         for (String receiverId : receivers) {
             mailMapper.insertRecipient(mail.getMailId(), receiverId);
             notificationService.notify(receiverId, NotificationService.MAIL,

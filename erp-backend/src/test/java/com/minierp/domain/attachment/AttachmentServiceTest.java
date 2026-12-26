@@ -53,4 +53,24 @@ class AttachmentServiceTest {
                 .extracting(e -> ((BusinessException) e).getErrorCode())
                 .isEqualTo(ErrorCode.INVALID_INPUT);
     }
+
+    @Test
+    void 메일_첨부는_받는_사람이_아니면_관리자도_볼_수_없다() {
+        AttachmentService service = new AttachmentService(mapper, dir.toString());
+        LoginUser admin = new LoginUser("admin", "관리자", List.of("USER", "ADMIN"));
+        given(mapper.canReadMail(9L, "admin")).willReturn(false);
+
+        assertThatThrownBy(() -> service.list(admin, AttachmentService.MAIL, 9L))
+                .extracting(e -> ((BusinessException) e).getErrorCode())
+                .isEqualTo(ErrorCode.FORBIDDEN);
+    }
+
+    @Test
+    void 메일을_받은_사람은_첨부_목록을_볼_수_있다() {
+        AttachmentService service = new AttachmentService(mapper, dir.toString());
+        given(mapper.canReadMail(9L, "hong")).willReturn(true);
+        given(mapper.findByRef(AttachmentService.MAIL, 9L)).willReturn(List.of());
+
+        assertThat(service.list(hong, AttachmentService.MAIL, 9L)).isEmpty();
+    }
 }

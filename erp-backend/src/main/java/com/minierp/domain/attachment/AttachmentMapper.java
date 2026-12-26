@@ -23,4 +23,7 @@ public interface AttachmentMapper {
 
     /** 첨부가 달린 문서의 작성자(LEAVE/EXPENSE). 문서가 없으면 null. */
     String findRefOwner(@Param("refType") String refType, @Param("refId") long refId);
+
+    /** 보낸 사람이거나 받는 사람이면 true. 각자 편지함에서 지운 메일은 볼 수 없다. */
+    boolean canReadMail(@Param("mailId") long mailId, @Param("userId") String userId);
 }

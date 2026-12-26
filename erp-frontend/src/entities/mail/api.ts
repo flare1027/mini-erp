@@ -13,6 +13,7 @@ export interface MailListItem {
   sentAt: string
   readAt: string | null
   preview: string | null
+  attachmentCount: number
 }
 
 export interface MailDetail {
@@ -29,6 +30,7 @@ export interface MailInput {
   receiverIds: string[]
   subject: string
   content: string
+  attachmentIds?: number[]
 }
 
 export const mailKeys = {

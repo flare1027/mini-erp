@@ -41,4 +41,13 @@
         </choose>
     </select>
 
+    <select id="canReadMail" resultType="boolean">
+        SELECT CASE WHEN COUNT(*) > 0 THEN 1 ELSE 0 END
+          FROM TB_MAIL M
+         WHERE M.MAIL_ID = #{mailId}
+           AND ( (M.SENDER_ID = #{userId} AND M.SENDER_DELETED_YN = 'N')
+              OR EXISTS (SELECT 1 FROM TB_MAIL_RECIPIENT R
+                          WHERE R.MAIL_ID = M.MAIL_ID AND R.RECEIVER_ID = #{userId} AND R.DELETED_YN = 'N') )
+    </select>
+
 </mapper>
