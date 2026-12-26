@@ -25,6 +25,9 @@ app:
     secret: ${JWT_SECRET}
     access-token-minutes: ${JWT_ACCESS_TOKEN_MINUTES:60}
   upload-dir: ${UPLOAD_DIR:./uploads}
+  auth:
+    # 관리자가 없을 때 첫 가입자를 관리자로 만들지 여부. 로컬 초기 설치에서만 true로 둔다(공개 배포 금지).
+    first-user-admin: ${FIRST_USER_ADMIN:false}
 
 logging:
   level:

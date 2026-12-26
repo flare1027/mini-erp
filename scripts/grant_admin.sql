@@ -1,0 +1,10 @@
+-- 배포 환경에서 관리자 지정: 먼저 화면에서 회원가입한 뒤, 그 아이디에 ADMIN 역할을 준다.
+-- 사용법: sqlplus <DB_USERNAME>/<DB_PASSWORD>@<host>:1521/XEPDB1 @grant_admin.sql <아이디>
+INSERT INTO TB_USER_ROLE (USER_ID, ROLE_CODE)
+SELECT U.USER_ID, 'ADMIN'
+  FROM TB_USER U
+ WHERE U.USER_ID = '&1'
+   AND NOT EXISTS (SELECT 1 FROM TB_USER_ROLE R WHERE R.USER_ID = U.USER_ID AND R.ROLE_CODE = 'ADMIN');
+
+COMMIT;
+EXIT
