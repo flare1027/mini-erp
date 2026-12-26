@@ -4,7 +4,9 @@
 Spring Boot + MyBatis + Oracle + React로 구현한 개인 프로젝트.
 SQL을 직접 작성(MyBatis)하고 권한·상태 전이·데이터 정합성을 서버에서 지키는 데 초점을 뒀다.
 
-![대시보드](docs/screenshots/01-dashboard.png)
+![시연: 로그인 → 대시보드 → 휴가 신청서(첨부) → 지출결의서 결재 → 메일 → 회의실 → 근태 → 통계](docs/screenshots/demo.gif)
+
+> 데모 계정 `admin` / `demo1234!` (로컬 실행 + 데모 데이터 기준, [실행 방법](#실행-방법) 참고)
 
 ---
 
@@ -31,6 +33,10 @@ SQL을 직접 작성(MyBatis)하고 권한·상태 전이·데이터 정합성�
 | 통계 | 기간 선택(달력), 월별 휴가, 부서·직급별 인원, **연도별 입사율·퇴사율**, 근태 요약, 결재/프로젝트/업무 상태 | 월·연도 목록을 `CONNECT BY LEVEL`로 생성해 빈 구간도 0으로 표시, 비율 = 인원 ÷ 평균 재직 인원, 차트 라이브러리 없이 CSS로 표현 |
 
 ### 화면
+
+| 대시보드 | 로그인 |
+|---|---|
+| ![대시보드](docs/screenshots/01-dashboard.png) | ![로그인](docs/screenshots/00-login.png) |
 
 | 결재함 | 일정(월간 달력) |
 |---|---|
@@ -134,7 +140,8 @@ docker compose up -d oracle
 docker compose logs -f oracle   # "DATABASE IS READY TO USE!" 가 보이면 완료
 ```
 
-최초 기동 시 `db/` 폴더의 SQL이 파일명 순서대로 자동 실행된다.
+최초 기동 시 `db/` 폴더의 SQL이 자동 실행된다(`docker/initdb/10_apply_erp_sql.sh`).
+순서는 `001` → `002` → `900_seed_base`(역할·기본 메뉴) → `003` 이후 번호 순이다. `003`부터 `900`의 역할 데이터를 참조하기 때문이다.
 이미 만들어진 컨테이너에 새 SQL(예: `db/003_groupware.sql`)을 적용할 때는 아래처럼 직접 실행한다.
 
 ```bash
